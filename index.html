@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="タスク管理v2">
+<link rel="manifest" href="manifest.json">
+<title>次世代タスク・課題管理 v2</title>
+<style>
+  :root {
+    --primary: #1B365D;
+    --accent: #2B6CB0;
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --text: #1E293B;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --danger: #DC2626;
+    --danger-bg: #FEF2F2;
+    --warn: #D97706;
+    --warn-bg: #FFFBEB;
+    --success: #059669;
+    --success-bg: #ECFDF5;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
+    background: var(--bg); color: var(--text);
+    padding-top: 56px;
+    padding-bottom: calc(72px + var(--safe-bottom));
+  }
+  /* Header */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; height: 56px;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  header h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: 0.3px; }
+  .header-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.15); border: none; color: #fff;
+    border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+  }
+  .icon-btn:active { background: rgba(255,255,255,0.3); }
+
+  /* Main Container */
+  main { max-width: 760px; margin: 0 auto; padding: 12px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Filter Chips */
+  .chips {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chip {
+    flex: 0 0 auto; padding: 6px 12px; border-radius: 20px;
+    background: #fff; border: 1px solid var(--border); color: var(--text);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Cards */
+  .card {
+    background: var(--card); border-radius: 12px; padding: 14px;
+    margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+  .card.urgent { border-left: 5px solid var(--danger); }
+  .card.todo { border-left: 5px solid var(--accent); }
+  .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .badges { display: flex; gap: 5px; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+  }
+  .b-urgent { background: var(--danger-bg); color: var(--danger); }
+  .b-todo { background: #EFF6FF; color: var(--accent); }
+  .b-meeting { background: #F1F5F9; color: var(--primary); }
+  .b-status-未対応 { background: #FEF3C7; color: #B45309; }
+  .b-status-対応中 { background: #DBEAFE; color: #1D4ED8; }
+  .b-status-ok { background: var(--success-bg); color: var(--success); }
+  .card-body { font-size: 15px; line-height: 1.5; margin: 6px 0 10px; white-space: pre-wrap; }
+  .card-meta { font-size: 11px; color: var(--muted); }
+  .card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px;
+    font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .btn-block { width: 100%; padding: 12px; font-size: 15px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Segmented Control */
+  .seg-group { display: flex; background: #E2E8F0; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+  .seg-btn {
+    flex: 1; border: none; background: transparent; padding: 8px; border-radius: 8px;
+    font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  /* Forms */
+  label.field-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
+  input[type="text"], input[type="password"], input[type="url"], input[type="date"], input[type="time"], textarea, select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 15px; font-family: inherit; background: #fff; color: var(--text);
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  .option-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .opt-btn {
+    padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .opt-btn.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Mic Button */
+  .mic-box { text-align: center; padding: 16px 8px; background: #F8FAFC; border-radius: 12px; border: 1px dashed var(--border); margin-bottom: 10px; }
+  .mic-btn {
+    width: 72px; height: 72px; border-radius: 50%; border: none;
+    background: var(--accent); color: #fff; font-size: 28px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(43,108,176,0.35); transition: transform 0.15s;
+  }
+  .mic-btn.recording { background: var(--danger); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.5); } 70% { box-shadow: 0 0 0 16px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+
+  /* Photo Preview */
+  .photo-preview-wrap { position: relative; text-align: center; margin-top: 8px; }
+  .photo-preview-wrap img { max-width: 100%; max-height: 240px; border-radius: 8px; border: 1px solid var(--border); }
+  .guide-note { font-size: 12px; color: var(--accent); background: #EFF6FF; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; }
+
+  /* Missing Fields */
+  .missing-box { background: var(--warn-bg); border: 1px solid #FDE68A; border-radius: 8px; padding: 10px; margin: 8px 0; }
+  .missing-title { font-size: 12px; font-weight: 700; color: var(--warn); margin-bottom: 6px; }
+
+  /* Bottom Navigation */
+  nav.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: calc(62px + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
+    background: #fff; border-top: 1px solid var(--border);
+    display: flex; z-index: 100;
+  }
+  .nav-item {
+    flex: 1; border: none; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; cursor: pointer; position: relative; gap: 2px;
+  }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--primary); }
+  .nav-badge {
+    position: absolute; top: 4px; right: calc(50% - 20px);
+    background: var(--danger); color: #fff; font-size: 10px; font-weight: 700;
+    min-width: 17px; height: 17px; border-radius: 9px; padding: 0 4px;
+    display: none; align-items: center; justify-content: center;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 14px; width: 100%; max-width: 460px;
+    max-height: 88vh; overflow-y: auto; padding: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 16px; color: var(--primary); }
+  .warn-banner {
+    background: var(--danger-bg); border-left: 4px solid var(--danger);
+    padding: 10px; border-radius: 6px; font-size: 13px; color: #991B1B; margin-bottom: 10px;
+  }
+  .preview-box {
+    background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 13px; max-height: 140px; overflow-y: auto; white-space: pre-wrap; margin-bottom: 10px;
+  }
+
+  /* Toast & Loading */
+  #toast {
+    position: fixed; bottom: calc(74px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+    background: #1E293B; color: #fff; padding: 10px 16px; border-radius: 24px;
+    font-size: 13px; z-index: 300; display: none; max-width: 90%; text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  }
+  .empty-state { text-align: center; color: var(--muted); padding: 32px 12px; font-size: 14px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+  .stat-card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 800; color: var(--primary); }
+  .stat-lbl { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📋 タスク・課題管理 v2</h1>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
+    <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
+  </div>
+</header>
+
+<main>
+  <!-- 1. タスク一覧 -->
+  <section id="tab-tasks" class="tab-panel active">
+    <div class="chips" id="meeting-filters">
+      <button class="chip active" data-meeting="全て" onclick="setMeetingFilter('全て')">全て</button>
+      <button class="chip" data-meeting="EG部長会" onclick="setMeetingFilter('EG部長会')">EG部長会</button>
+      <button class="chip" data-meeting="事推MTG" onclick="setMeetingFilter('事推MTG')">事推MTG</button>
+      <button class="chip" data-meeting="管理者会議" onclick="setMeetingFilter('管理者会議')">管理者会議</button>
+      <button class="chip" data-meeting="自己対応" onclick="setMeetingFilter('自己対応')">自己対応</button>
+    </div>
+    <div id="task-list"></div>
+  </section>
+
+  <!-- 2. 新規入力 -->
+  <section id="tab-input" class="tab-panel">
+    <div class="card">
+      <div class="seg-group">
+        <button class="seg-btn active" id="mode-btn-手動" onclick="setInputMode('手動')">⌨️ 手動</button>
+        <button class="seg-btn" id="mode-btn-写真" onclick="setInputMode('写真')">📷 写真</button>
+        <button class="seg-btn" id="mode-btn-音声" onclick="setInputMode('音声')">🎤 音声</button>
+      </div>
+
+      <!-- 手動モード -->
+      <div id="input-mode-手動">
+        <label class="field-label">種別ヒント（任意・AI自動判定可）</label>
+        <div class="option-grid" id="hint-category">
+          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-category', this, '')">自動判定</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-category', this, 'タスク')">タスク</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-category', this, 'アイディア')">アイディア</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-category', this, '予定')">予定</button>
+        </div>
+
+        <label class="field-label">働きかけ先ヒント（任意）</label>
+        <div class="option-grid" id="hint-target">
+          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-target', this, '')">未指定</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, 'EG部長')">EG部長</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, '事推')">事推</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, '管理者')">管理者</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, '自己')">自己</button>
+        </div>
+
+        <label class="field-label">優先度ヒント</label>
+        <div class="option-grid" id="hint-priority">
+          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-priority', this, 'TODO')">TODO</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-priority', this, '緊急')">緊急</button>
+        </div>
+
+        <label class="field-label">キーワード入力（短文変換されます）</label>
+        <textarea id="manual-text" placeholder="例：EG部長 予算案の件 来週までに確認"></textarea>
+      </div>
+
+      <!-- 写真モード -->
+      <div id="input-mode-写真" style="display:none;">
+        <div class="guide-note">
+          📌 複数の予定やタスクが映る場合は、<strong>画像の中央に最も大きく映っている1件のみ</strong>をAIが抽出します。
+        </div>
+        <input type="file" id="photo-file" accept="image/*" capture="environment" onchange="handlePhotoSelect(event)">
+        <div class="photo-preview-wrap" id="photo-preview-wrap" style="display:none;">
+          <img id="photo-preview" src="" alt="プレビュー">
+        </div>
+        <label class="field-label">補足メモ（任意）</label>
+        <input type="text" id="photo-memo" placeholder="例：公用カレンダーに入れて">
+      </div>
+
+      <!-- 音声モード -->
+      <div id="input-mode-音声" style="display:none;">
+        <div class="mic-box">
+          <button type="button" class="mic-btn" id="main-mic-btn" onclick="toggleVoiceInput('voice-text', 'main-mic-btn', 'mic-status')">🎤</button>
+          <div id="mic-status" style="margin-top:8px; font-size:13px; color:var(--muted);">ボタンを押して発話（押すたびに細切れ追記されます）</div>
+        </div>
+        <label class="field-label">認識テキスト（細切れ追記・手動修正も可）</label>
+        <textarea id="voice-text" placeholder="マイクボタンを押して少しずつ話してください..."></textarea>
+        <div style="text-align:right; margin-top:4px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('voice-text').value=''">クリア</button>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <button type="button" class="btn btn-primary btn-block" onclick="openConfidentialityGate()">✨ AIで解析・短文化する（送信前確認へ）</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 確認待ち -->
+  <section id="tab-drafts" class="tab-panel">
+    <div class="guide-note">
+      ⏳ AI解析中に画面を閉じても、ここに結果が保存されます。OKで本登録、NGで安全に退避（手動編集待ち）します。
+    </div>
+    <div id="draft-list"></div>
+  </section>
+
+  <!-- 4. アイディア帳 -->
+  <section id="tab-ideas" class="tab-panel">
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div style="font-size:13px; font-weight:700;">💡 蓄積タスクから効率化アイディアを提案</div>
+      <button class="btn btn-accent btn-sm" id="btn-gen-ideas" onclick="runEfficiencyAnalysis()">✨ AI分析</button>
+    </div>
+    <div id="ai-efficiency-box" style="display:none;" class="card"></div>
+    <div id="idea-list"></div>
+  </section>
+
+  <!-- 5. 予定・分析 -->
+  <section id="tab-events" class="tab-panel">
+    <div class="card">
+      <h3 style="margin:0 0 8px; font-size:15px;">📅 予定の直接登録（カレンダー連携）</h3>
+      <label class="field-label">登録先カレンダー</label>
+      <div class="option-grid" id="ev-cal-type">
+        <button type="button" class="opt-btn selected" onclick="selectOpt('ev-cal-type', this, '私用')">私用カレンダー</button>
+        <button type="button" class="opt-btn" onclick="selectOpt('ev-cal-type', this, '公用')">公用（会社カレンダー）</button>
+      </div>
+      <label class="field-label">予定タイトル</label>
+      <input type="text" id="ev-title" placeholder="例：〇〇案件 定例打ち合わせ">
+      <label class="field-label">実施日</label>
+      <input type="date" id="ev-date">
+      <label class="field-label" style="display:flex; align-items:center; gap:8px; margin-top:10px;">
+        <input type="checkbox" id="ev-allday" checked onchange="toggleTimeInputs()" style="width:auto;"> 終日予定（基本）
+      </label>
+      <div id="ev-time-wrap" style="display:none; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
+        <div><label class="field-label">開始時刻</label><input type="time" id="ev-start" value="09:00"></div>
+        <div><label class="field-label">終了時刻</label><input type="time" id="ev-end" value="10:00"></div>
+      </div>
+      <label class="field-label">詳細メモ（任意）</label>
+      <input type="text" id="ev-memo" placeholder="場所や議題など">
+      <button type="button" class="btn btn-primary btn-block" style="margin-top:12px;" onclick="submitDirectEvent()">📅 カレンダーへ登録（管理表は非表示）</button>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px; font-size:15px;">📊 対応済タスク統計</h3>
+      <div id="stats-area"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px; font-size:15px;">🕒 予定連携ログ（直近20件）</h3>
+      <div id="event-log-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 下部ナビゲーション -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="switchTab('tasks', this)"><span class="nav-icon">📋</span><span>タスク</span></button>
+  <button class="nav-item" onclick="switchTab('input', this)"><span class="nav-icon">➕</span><span>新規入力</span></button>
+  <button class="nav-item" onclick="switchTab('drafts', this)">
+    <span class="nav-icon">✅</span><span>確認待ち</span>
+    <span class="nav-badge" id="draft-badge">0</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('ideas', this)"><span class="nav-icon">💡</span><span>アイディア</span></button>
+  <button class="nav-item" onclick="switchTab('events', this)"><span class="nav-icon">📅</span><span>予定・分析</span></button>
+</nav>
+
+<!-- モーダル1：機密性確認チェックゲート -->
+<div class="modal-backdrop" id="modal-confidential">
+  <div class="modal">
+    <h3>🔒 Gemini送信前の機密性チェック</h3>
+    <div class="warn-banner">
+      無料枠のGemini APIへ送信します。<strong>社外秘・個人情報・機密情報</strong>が含まれていないか必ず確認してください。問題がある場合はキャンセルしてください。
+    </div>
+    <div class="preview-box" id="conf-preview-text"></div>
+    <div id="conf-preview-img-wrap" style="text-align:center; margin-bottom:10px; display:none;">
+      <img id="conf-preview-img" style="max-height:140px; border-radius:6px;">
+    </div>
+    <label style="display:flex; align-items:flex-start; gap:8px; font-size:13px; margin-bottom:14px; cursor:pointer;">
+      <input type="checkbox" id="conf-checkbox" style="width:auto; margin-top:3px;" onchange="document.getElementById('btn-conf-send').disabled = !this.checked">
+      <span>機密情報・個人情報が含まれていないことを確認しました</span>
+    </label>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-confidential')">キャンセル</button>
+      <button class="btn btn-primary" id="btn-conf-send" style="flex:1;" disabled onclick="executeAiSend()">確認して送信</button>
+    </div>
+  </div>
+</div>
+
+<!-- モーダル2：不足情報の音声補完 -->
+<div class="modal-backdrop" id="modal-supplement">
+  <div class="modal">
+    <h3 id="supp-title">不足情報の追加</h3>
+    <div class="mic-box">
+      <button type="button" class="mic-btn" id="supp-mic-btn" onclick="toggleVoiceInput('supp-text', 'supp-mic-btn', 'supp-mic-status')">🎤</button>
+      <div id="supp-mic-status" style="margin-top:8px; font-size:12px; color:var(--muted);">ボタンを押してこの項目だけ発話</div>
+    </div>
+    <input type="text" id="supp-text" placeholder="音声またはテキストで入力">
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-supplement')">キャンセル</button>
+      <button class="btn btn-accent" style="flex:1;" onclick="submitSupplement()">反映する</button>
+    </div>
+  </div>
+</div>
+
+<!-- モーダル3：アイディア→タスク昇格 -->
+<div class="modal-backdrop" id="modal-promote">
+  <div class="modal">
+    <h3>🚀 アイディアをタスクへ昇格</h3>
+    <div class="preview-box" id="promote-preview"></div>
+    <label class="field-label">働きかけ先</label>
+    <select id="promote-target">
+      <option value="EG部長">EG部長（EG部長会）</option>
+      <option value="事推">事推（事推MTG）</option>
+      <option value="管理者">管理者（管理者会議）</option>
+      <option value="自己" selected>自己（自己対応）</option>
+    </select>
+    <label class="field-label">優先度</label>
+    <select id="promote-priority">
+      <option value="TODO">TODO</option>
+      <option value="緊急">緊急</option>
+    </select>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-promote')">キャンセル</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="submitPromote()">タスクに登録</button>
+    </div>
+  </div>
+</div>
+
+<!-- モーダル4：API接続設定 -->
+<div class="modal-backdrop" id="modal-settings">
+  <div class="modal">
+    <h3>⚙️ GAS API 接続設定</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">設定はこの端末のブラウザ内にのみ安全に保存されます。</p>
+    <label class="field-label">GAS ウェブアプリURL</label>
+    <input type="url" id="set-api-url" placeholder="https://script.google.com/macros/s/.../exec">
+    <label class="field-label">認証トークン（API_AUTH_TOKEN）</label>
+    <input type="password" id="set-api-token" placeholder="GASに設定した合言葉">
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-settings')">閉じる</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="saveSettings()">保存して同期</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ==========================================
+// 状態管理
+// ==========================================
+const state = {
+  apiUrl: localStorage.getItem('task_v2_api_url') || '',
+  apiToken: localStorage.getItem('task_v2_api_token') || '',
+  meetingFilter: '全て',
+  inputMode: '手動',
+  hints: { category: '', target: '', priority: 'TODO' },
+  evCalType: '私用',
+  photoBase64: '',
+  photoMimeType: '',
+  dashboard: { activeTasks: [], pendingDrafts: [], ideas: [], events: [], stats: { totalDone: 0, byTarget: {} } },
+  supplementCtx: { draftId: '', fieldName: '' },
+  promoteIdeaId: ''
+};
+
+// 初期化
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('ev-date').value = new Date().toISOString().split('T')[0];
+  if (!state.apiUrl || !state.apiToken) {
+    openSettingsModal();
+  } else {
+    loadDashboard();
+  }
+});
+
+// ==========================================
+// API通信共通関数（CORS回避: text/plain）
+// ==========================================
+async function callApi(action, payload = {}) {
+  if (!state.apiUrl || !state.apiToken) {
+    openSettingsModal();
+    throw new Error('API設定が未完了です');
+  }
+  const res = await fetch(state.apiUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ authToken: state.apiToken, action, payload })
+  });
+  const json = await res.json();
+  if (json.status !== 'ok') throw new Error(json.message || 'APIエラー');
+  return json.data;
+}
+
+// ==========================================
+// ダッシュボード読み込み＆描画
+// ==========================================
+async function loadDashboard() {
+  showToast('同期中...');
+  try {
+    state.dashboard = await callApi('getDashboardData');
+    renderTasks();
+    renderDrafts();
+    renderIdeas();
+    renderEventsAndStats();
+    showToast('同期完了');
+  } catch (e) {
+    showToast('エラー: ' + e.message, 4000);
+  }
+}
+
+function renderTasks() {
+  const wrap = document.getElementById('task-list');
+  const list = state.dashboard.activeTasks.filter(t =>
+    state.meetingFilter === '全て' || t['議論の場'] === state.meetingFilter
+  );
+  if (list.length === 0) {
+    wrap.innerHTML = '<div class="empty-state">表示する残タスクはありません 🎉</div>';
+    return;
+  }
+  wrap.innerHTML = list.map(t => {
+    const isUrgent = t['優先度'] === '緊急';
+    const st = t['状態'];
+    return `
+      <div class="card ${isUrgent ? 'urgent' : 'todo'}">
+        <div class="card-header">
+          <div class="badges">
+            <span class="badge ${isUrgent ? 'b-urgent' : 'b-todo'}">${esc(t['優先度'])}</span>
+            <span class="badge b-meeting">${esc(t['議論の場'])}（${esc(t['働きかけ先'])}）</span>
+            <span class="badge b-status-${esc(st)}">${esc(st)}</span>
+          </div>
+          <span class="card-meta">${esc(String(t['登録日時']).slice(5, 16))}</span>
+        </div>
+        <div class="card-body">${esc(t['内容'])}</div>
+        ${t['画像URL'] ? `<div style="margin-bottom:6px;"><a href="${esc(t['画像URL'])}" target="_blank" style="font-size:12px;">🖼️ 添付画像を開く</a></div>` : ''}
+        <div class="card-actions">
+          ${st !== '未対応' ? `<button class="btn btn-outline btn-sm" onclick="changeTaskStatus('${t['タスクID']}','未対応')">未対応に戻す</button>` : ''}
+          ${st !== '対応中' ? `<button class="btn btn-accent btn-sm" onclick="changeTaskStatus('${t['タスクID']}','対応中')">対応中（待ち）</button>` : ''}
+          <button class="btn btn-success btn-sm" onclick="changeTaskStatus('${t['タスクID']}','対応済')">✓ 対応済（非表示）</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function changeTaskStatus(taskId, newStatus) {
+  showToast('更新中...');
+  try {
+    await callApi('updateTaskStatus', { taskId, newStatus });
+    await loadDashboard();
+  } catch (e) { showToast('エラー: ' + e.message, 4000); }
+}
+
+// ==========================================
+// 新規入力＆機密性確認ゲート
+// ==========================================
+function setInputMode(mode) {
+  state.inputMode = mode;
+  ['手動', '写真', '音声'].forEach(m => {
+    document.getElementById('mode-btn-' + m).classList.toggle('active', m === mode);
+    document.getElementById('input-mode-' + m).style.display = (m === mode) ? 'block' : 'none';
+  });
+}
+
+function selectOpt(groupId, btn, val) {
+  document.querySelectorAll(`#${groupId} .opt-btn`).forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  if (groupId === 'hint-category') state.hints.category = val;
+  if (groupId === 'hint-target') state.hints.target = val;
+  if (groupId === 'hint-priority') state.hints.priority = val;
+  if (groupId === 'ev-cal-type') state.evCalType = val;
+}
+
+function handlePhotoSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      // 通信軽量化のため最大幅1200pxへリサイズ
+      const maxW = 1200;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      state.photoBase64 = dataUrl.split(',')[1];
+      state.photoMimeType = 'image/jpeg';
+      document.getElementById('photo-preview').src = dataUrl;
+      document.getElementById('photo-preview-wrap').style.display = 'block';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function openConfidentialityGate() {
+  let text = '';
+  if (state.inputMode === '手動') text = document.getElementById('manual-text').value.trim();
+  if (state.inputMode === '音声') text = document.getElementById('voice-text').value.trim();
+  if (state.inputMode === '写真') text = document.getElementById('photo-memo').value.trim();
+
+  if (state.inputMode !== '写真' && !text) {
+    showToast('内容を入力してください'); return;
+  }
+  if (state.inputMode === '写真' && !state.photoBase64) {
+    showToast('写真を選択または撮影してください'); return;
+  }
+
+  document.getElementById('conf-preview-text').textContent = text || '（テキストなし・画像のみ）';
+  const imgWrap = document.getElementById('conf-preview-img-wrap');
+  if (state.inputMode === '写真' && state.photoBase64) {
+    document.getElementById('conf-preview-img').src = `data:${state.photoMimeType};base64,${state.photoBase64}`;
+    imgWrap.style.display = 'block';
+  } else {
+    imgWrap.style.display = 'none';
+  }
+  document.getElementById('conf-checkbox').checked = false;
+  document.getElementById('btn-conf-send').disabled = true;
+  openModal('modal-confidential');
+}
+
+async function executeAiSend() {
+  closeModal('modal-confidential');
+  const payload = {
+    inputType: state.inputMode,
+    rawText: state.inputMode === '手動' ? document.getElementById('manual-text').value.trim()
+           : state.inputMode === '音声' ? document.getElementById('voice-text').value.trim()
+           : document.getElementById('photo-memo').value.trim(),
+    hints: state.inputMode === '手動' ? state.hints : {},
+    imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
+    imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
+  };
+
+  // 入力欄をクリアし、中断しても良いことを通知
+  document.getElementById('manual-text').value = '';
+  document.getElementById('voice-text').value = '';
+  document.getElementById('photo-memo').value = '';
+  state.photoBase64 = '';
+  document.getElementById('photo-preview-wrap').style.display = 'none';
+  document.getElementById('photo-file').value = '';
+
+  showToast('AI解析を開始しました（画面を閉じても確認待ちに保存されます）', 3500);
+  try {
+    await callApi('createAndAnalyzeDraft', payload);
+    await loadDashboard();
+    showToast('✨ AI解析完了！「確認待ち」タブで確認してください', 3500);
+  } catch (e) {
+    showToast('AI解析エラー: ' + e.message, 4000);
+  }
+}
+
+// ==========================================
+// 独自マイクボタン（Web Speech API 細切れ追記）
+// ==========================================
+let recognition = null;
+let isRecording = false;
+
+function toggleVoiceInput(targetInputId, btnId, statusId) {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showToast('このブラウザは音声認識に未対応です（Safari/Chromeをご利用ください）', 4000);
+    return;
+  }
+  const btn = document.getElementById(btnId);
+  const statusEl = document.getElementById(statusId);
+
+  if (isRecording && recognition) {
+    recognition.stop();
+    return;
+  }
+
+  recognition = new SpeechRec();
+  recognition.lang = 'ja-JP';
+  recognition.interimResults = false;
+  recognition.continuous = false;
+
+  recognition.onstart = () => {
+    isRecording = true;
+    btn.classList.add('recording');
+    statusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
+  };
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    const el = document.getElementById(targetInputId);
+    el.value = el.value ? (el.value + ' ' + transcript) : transcript;
+  };
+  recognition.onerror = (e) => {
+    statusEl.textContent = 'エラー: ' + e.error + '（もう一度押してください）';
+  };
+  recognition.onend = () => {
+    isRecording = false;
+    btn.classList.remove('recording');
+    statusEl.textContent = '✅ 追記しました。続ける場合は再度マイクを押してください';
+  };
+  recognition.start();
+}
+
+// ==========================================
+// 確認待ちドラフト描画・補完・OK/NG処理
+// ==========================================
+function renderDrafts() {
+  const list = state.dashboard.pendingDrafts;
+  const badge = document.getElementById('draft-badge');
+  badge.textContent = list.length;
+  badge.style.display = list.length > 0 ? 'flex' : 'none';
+
+  const wrap = document.getElementById('draft-list');
+  if (list.length === 0) {
+    wrap.innerHTML = '<div class="empty-state">確認待ちのアイテムはありません</div>';
+    return;
+  }
+
+  wrap.innerHTML = list.map(d => {
+    const id = d['ドラフトID'];
+    const st = d['処理状態'];
+    let prop = {};
+    try { prop = JSON.parse(d['AI提案JSON'] || '{}'); } catch (e) {}
+    let missing = [];
+    try { missing = JSON.parse(d['不足情報JSON'] || '[]'); } catch (e) {}
+
+    if (st === 'AI処理中') {
+      return `<div class="card"><div class="badge b-status-対応中">⏳ AI処理中...</div><div class="card-body">${esc(d['生テキスト'] || '画像解析中')}</div></div>`;
+    }
+
+    const cat = prop.category || 'タスク';
+    const summary = st === 'NG退避(手動待ち)' ? (d['生テキスト'] || '') : (prop.summary_text || d['生テキスト'] || '');
+
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div class="badges">
+            <span class="badge b-meeting">${esc(d['入力方式'])}入力</span>
+            <span class="badge ${st === '確認待ち' ? 'b-status-未対応' : 'b-urgent'}">${esc(st)}</span>
+          </div>
+          <span class="card-meta">${esc(String(d['更新日時']).slice(5, 16))}</span>
+        </div>
+
+        ${d['画像URL'] ? `<div style="margin:6px 0;"><a href="${esc(d['画像URL'])}" target="_blank" style="font-size:13px;">🖼️ 保存済みの元画像を見る</a></div>` : ''}
+        ${d['生テキスト'] ? `<div class="card-meta" style="margin-bottom:6px;">原文: ${esc(d['生テキスト'])}</div>` : ''}
+
+        ${missing.length > 0 ? `
+          <div class="missing-box">
+            <div class="missing-title">⚠️ 不足情報があります（クリックして音声で追加）</div>
+            <div class="option-grid">
+              ${missing.map(m => `<button class="btn btn-outline btn-sm" onclick="openSupplementModal('${id}', '${esc(m)}')">🎤 ＋ ${esc(m)}</button>`).join('')}
+            </div>
+          </div>` : ''}
+
+        <label class="field-label">種別</label>
+        <select id="drf-cat-${id}">
+          <option value="タスク" ${cat==='タスク'?'selected':''}>タスク</option>
+          <option value="アイディア" ${cat==='アイディア'?'selected':''}>アイディア</option>
+          <option value="予定" ${cat==='予定'?'selected':''}>予定</option>
+        </select>
+
+        <label class="field-label">${st === 'NG退避(手動待ち)' ? '手動入力内容' : 'AI作成短文（直接編集も可）'}</label>
+        <textarea id="drf-text-${id}" style="min-height:68px;">${esc(summary)}</textarea>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
+          <div>
+            <label class="field-label">働きかけ先（タスク時）</label>
+            <select id="drf-target-${id}">
+              ${['EG部長','事推','管理者','自己'].map(t => `<option value="${t}" ${(prop.target||'自己')===t?'selected':''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="field-label">優先度（タスク時）</label>
+            <select id="drf-prio-${id}">
+              <option value="TODO" ${(prop.priority||'TODO')==='TODO'?'selected':''}>TODO</option>
+              <option value="緊急" ${prop.priority==='緊急'?'selected':''}>緊急</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+          <div>
+            <label class="field-label">実施日（予定時）</label>
+            <input type="date" id="drf-date-${id}" value="${esc(prop.event_date || new Date().toISOString().split('T')[0])}">
+          </div>
+          <div>
+            <label class="field-label">カレンダー（予定時）</label>
+            <select id="drf-cal-${id}">
+              <option value="私用" ${(prop.calendar_type||'私用')==='私用'?'selected':''}>私用</option>
+              <option value="公用" ${prop.calendar_type==='公用'?'selected':''}>公用（会社）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card-actions" style="margin-top:12px;">
+          <button class="btn btn-success" style="flex:2;" onclick="confirmDraftItem('${id}', ${prop.is_all_day !== false}, '${esc(prop.start_time||'')}', '${esc(prop.end_time||'')}', '${esc(prop.event_memo||'')}')">✓ OK（本登録）</button>
+          ${st === '確認待ち' ? `<button class="btn btn-danger" style="flex:1;" onclick="rejectDraftItem('${id}')">✕ NG退避</button>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openSupplementModal(draftId, fieldName) {
+  state.supplementCtx = { draftId, fieldName };
+  document.getElementById('supp-title').textContent = `🎤 「${fieldName}」を追加`;
+  document.getElementById('supp-text').value = '';
+  openModal('modal-supplement');
+}
+
+async function submitSupplement() {
+  const txt = document.getElementById('supp-text').value.trim();
+  if (!txt) { showToast('内容を入力してください'); return; }
+  closeModal('modal-supplement');
+  showToast('不足情報を反映中...');
+  try {
+    await callApi('supplementDraft', {
+      draftId: state.supplementCtx.draftId,
+      fieldName: state.supplementCtx.fieldName,
+      additionalText: txt
+    });
+    await loadDashboard();
+    showToast('不足情報を反映しました');
+  } catch (e) { showToast('エラー: ' + e.message, 4000); }
+}
+
+async function confirmDraftItem(id, isAllDay, startTime, endTime, eventMemo) {
+  const finalData = {
+    category: document.getElementById('drf-cat-' + id).value,
+    summary_text: document.getElementById('drf-text-' + id).value.trim(),
+    target: document.getElementById('drf-target-' + id).value,
+    priority: document.getElementById('drf-prio-' + id).value,
+    event_date: document.getElementById('drf-date-' + id).value,
+    calendar_type: document.getElementById('drf-cal-' + id).value,
+    is_all_day: isAllDay,
+    start_time: startTime,
+    end_time: endTime,
+    event_memo: eventMemo
+  };
+  if (!finalData.summary_text) { showToast('内容が空です'); return; }
+  showToast('登録中...');
+  try {
+    await callApi('confirmDraft', { draftId: id, finalData });
+    await loadDashboard();
+    showToast('✅ 確定登録しました（学習履歴にも記録）');
+  } catch (e) { showToast('エラー: ' + e.message, 4000); }
+}
+
+async function rejectDraftItem(id) {
+  showToast('NG退避中...');
+  try {
+    await callApi('rejectDraft', { draftId: id });
+    await loadDashboard();
+    showToast('原文・画像・生テキストを退避しました（後から手動編集可）', 3500);
+  } catch (e) { showToast('エラー: ' + e.message, 4000); }
+}
+
+// ==========================================
+// アイディア帳＆AI効率化提案
+// ==========================================
+function renderIdeas() {
+  const wrap = document.getElementById('idea-list');
+  const list = state.dashboard.ideas;
+  if (list.length === 0) {
+    wrap.innerHTML = '<div class="empty-state">まだアイディアがありません</div>';
+    return;
+  }
+  wrap.innerHTML = list.map(i => `
+    <div class="card">
+      <div class="card-header">
+        <div class="badges">
+          <span class="badge ${i['状態']==='検討中'?'b-status-未対応':'b-status-ok'}">${esc(i['状態'])}</span>
+          <span class="badge b-meeting">${esc(i['発生源'])}</span>
+        </div>
+        <span class="card-meta">${esc(String(i['登録日時']).slice(5, 16))}</span>
+      </div>
+      <div class="card-body">${esc(i['内容'])}</div>
+      ${i['状態'] === '検討中' ? `<button class="btn btn-primary btn-sm" onclick="openPromoteModal('${i['アイディアID']}', '${esc(i['内容'])}')">🚀 タスクへ変換</button>` : `<span class="card-meta">昇格先: ${esc(i['昇格先タスクID'])}</span>`}
+    </div>`).join('');
+}
+
+function openPromoteModal(ideaId, content) {
+  state.promoteIdeaId = ideaId;
+  document.getElementById('promote-preview').textContent = content;
+  openModal('modal-promote');
+}
+
+async function submitPromote() {
+  closeModal('modal-promote');
+  showToast('タスクへ昇格中...');
+  try {
+    await callApi('promoteIdeaToTask', {
+      ideaId: state.promoteIdeaId,
+      target: document.getElementById('promote-target').value,
+      priority: document.getElementById('promote-priority').value
+    });
+    await loadDashboard();
+    showToast('🚀 タスク管理表へ登録しました');
+  } catch (e) { showToast('エラー: ' + e.message, 4000); }
+}
+
+async function runEfficiencyAnalysis() {
+  const btn = document.getElementById('btn-gen-ideas');
+  btn.disabled = true;
+  showToast('蓄積タスクをAI分析中...');
+  try {
+    const res = await callApi('generateEfficiencyIdeas');
+    const box = document.getElementById('ai-efficiency-box');
+    box.style.display = 'block';
+    box.innerHTML = `<div style="font-weight:700; font-size:13px; color:var(--primary); margin-bottom:6px;">✨ AIからの業務効率化アイディア提案</div>` +
+      (res.proposals || []).map(p => `<div style="font-size:13px; padding:6px 0; border-bottom:1px solid var(--border);">・${esc(p)}</div>`).join('');
+    showToast('分析完了');
+  } catch (e) { showToast('エラー: ' + e.message, 4000); }
+  finally { btn.disabled = false; }
+}
+
+// ==========================================
+// 予定直接登録・統計・ログ
+// ==========================================
+function toggleTimeInputs() {
+  const isAllDay = document.getElementById('ev-allday').checked;
+  document.getElementById('ev-time-wrap').style.display = isAllDay ? 'none' : 'grid';
+}
+
+async function submitDirectEvent() {
+  const title = document.getElementById('ev-title').value.trim();
+  const date = document.getElementById('ev-date').value;
+  if (!title || !date) { showToast('タイトルと実施日は必須です'); return; }
+  const isAllDay = document.getElementById('ev-allday').checked;
+  showToast('カレンダー連携中...');
+  try {
+    const res = await callApi('createDirectEvent', {
+      calendar_type: state.evCalType,
+      title, event_date: date, is_all_day: isAllDay,
+      start_time: isAllDay ? '' : document.getElementById('ev-start').value,
+      end_time: isAllDay ? '' : document.getElementById('ev-end').value,
+      event_memo: document.getElementById('ev-memo').value.trim()
+    });
+    document.getElementById('ev-title').value = '';
+    document.getElementById('ev-memo').value = '';
+    await loadDashboard();
+    showToast(`✅ ${res.status}`);
+  } catch (e) { showToast('エラー: ' + e.message, 4000); }
+}
+
+function renderEventsAndStats() {
+  const st = state.dashboard.stats;
+  document.getElementById('stats-area').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num">${st.totalDone || 0}</div><div class="stat-lbl">累計完了タスク</div></div>
+      <div class="stat-card"><div class="stat-num">${st.byTarget?.['EG部長'] || 0}</div><div class="stat-lbl">EG部長会 完了</div></div>
+      <div class="stat-card"><div class="stat-num">${st.byTarget?.['事推'] || 0}</div><div class="stat-lbl">事推MTG 完了</div></div>
+      <div class="stat-card"><div class="stat-num">${st.byTarget?.['管理者'] || 0}</div><div class="stat-lbl">管理者会議 完了</div></div>
+    </div>`;
+
+  const evWrap = document.getElementById('event-log-list');
+  const list = state.dashboard.events;
+  if (list.length === 0) {
+    evWrap.innerHTML = '<div class="empty-state" style="padding:12px;">予定ログはまだありません</div>';
+    return;
+  }
+  evWrap.innerHTML = list.map(e => `
+    <div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+      <div style="display:flex; justify-content:space-between;">
+        <strong>${esc(e['タイトル'])}</strong>
+        <span class="badge b-meeting">${esc(e['カレンダー種別'])}</span>
+      </div>
+      <div class="card-meta">${esc(String(e['実施日']).slice(0,10))} ｜ ${esc(e['連携ステータス'])}
+        ${e['ワンクリックURL'] ? ` ｜ <a href="${esc(e['ワンクリックURL'])}" target="_blank">カレンダー登録URL</a>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+// ==========================================
+// UIユーティリティ
+// ==========================================
+function switchTab(tabName, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function setMeetingFilter(meeting) {
+  state.meetingFilter = meeting;
+  document.querySelectorAll('#meeting-filters .chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.meeting === meeting);
+  });
+  renderTasks();
+}
+
+function openSettingsModal() {
+  document.getElementById('set-api-url').value = state.apiUrl;
+  document.getElementById('set-api-token').value = state.apiToken;
+  openModal('modal-settings');
+}
+
+function saveSettings() {
+  state.apiUrl = document.getElementById('set-api-url').value.trim();
+  state.apiToken = document.getElementById('set-api-token').value.trim();
+  localStorage.setItem('task_v2_api_url', state.apiUrl);
+  localStorage.setItem('task_v2_api_token', state.apiToken);
+  closeModal('modal-settings');
+  loadDashboard();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+let toastTimer;
+function showToast(msg, ms = 2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, ms);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+</script>
+</body>
+</html>
