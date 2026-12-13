@@ -92,7 +92,6 @@
   .btn-success { background: var(--success); color: #fff; }
   .btn-danger { background: var(--danger); color: #fff; }
   .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
-  /* 白抜き・枠線のみ色付きの控えめボタン */
   .btn-outline-accent { background: #fff; border: 1px solid var(--accent); color: var(--accent); }
   .btn-outline-accent:active { background: #EFF6FF; }
   .btn-outline-success { background: #fff; border: 1px solid var(--success); color: var(--success); }
@@ -641,12 +640,11 @@ async function executeAiSend() {
 }
 
 // ==========================================
-// 独自マイクボタン（iOS Safari / PC両対応・リアルタイム細切れ追記版）
+// 独自マイクボタン（2回目以降aborted完全対策・自動リトライ＋セッション強制解放版）
 // ==========================================
 let recognition = null;
 let isRecording = false;
-let activeMicBtn = null;
-let activeStatusEl = null;
+let isStarting = false;
 
 function toggleVoiceInput(targetInputId, btnId, statusId) {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -655,77 +653,118 @@ function toggleVoiceInput(targetInputId, btnId, statusId) {
     return;
   }
 
+  // 二重タップ連打による自己aborted防止
+  if (isStarting) return;
+
   const btn = document.getElementById(btnId);
   const statusEl = document.getElementById(statusId);
   const targetEl = document.getElementById(targetInputId);
 
-  // 録音中に再度押された場合は通常停止（onendで確定）
+  // 録音中に再度押された場合は停止
   if (isRecording && recognition) {
     try { recognition.stop(); } catch (e) {}
     return;
   }
 
-  // ボタンを押した時点の既存テキストをベースとして保持
+  // iOS対策1：テキストエリア等にフォーカスが残っているとキーボード側と競合してabortedになるため解除
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
+
+  // iOS対策2：前回の残存インスタンスがあれば先にabortしてOSのマイク占有を解放
+  if (recognition) {
+    try { recognition.abort(); } catch (e) {}
+    recognition = null;
+  }
+
   const baseText = targetEl.value.trim();
   let gotResult = false;
+  let retried = false;
 
-  const rec = new SpeechRec();
-  rec.lang = 'ja-JP';
-  rec.interimResults = true;   // 話している途中からリアルタイム反映（iOSでの取りこぼし防止）
-  rec.continuous = false;
-  rec.maxAlternatives = 1;
+  const startSession = () => {
+    isStarting = true;
+    const rec = new SpeechRec();
+    rec.lang = 'ja-JP';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    recognition = rec;
 
-  recognition = rec;
-  activeMicBtn = btn;
-  activeStatusEl = statusEl;
+    rec.onstart = () => {
+      isStarting = false;
+      isRecording = true;
+      btn.classList.add('recording');
+      statusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
+    };
 
-  rec.onstart = () => {
-    isRecording = true;
-    btn.classList.add('recording');
-    statusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
+    rec.onresult = (event) => {
+      let sessionTranscript = '';
+      for (let i = 0; i < event.results.length; i++) {
+        sessionTranscript += event.results[i][0].transcript;
+      }
+      const clean = sessionTranscript.trim();
+      if (clean) {
+        gotResult = true;
+        targetEl.value = baseText ? (baseText + ' ' + clean) : clean;
+      }
+    };
+
+    rec.onerror = (e) => {
+      isStarting = false;
+      isRecording = false;
+      btn.classList.remove('recording');
+
+      // iOS Safari特有の「2回目起動直後のaborted」は250ms後に1回だけ自動リトライして吸収
+      if (e.error === 'aborted' && !gotResult && !retried) {
+        retried = true;
+        statusEl.textContent = '🎤 マイク準備中...';
+        try { rec.abort(); } catch (err) {}
+        recognition = null;
+        setTimeout(() => { startSession(); }, 250);
+        return;
+      }
+
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        statusEl.textContent = '⚠️ マイク許可が必要です（Safari設定またはキーボードの🎤をご使用ください）';
+      } else if (e.error === 'no-speech') {
+        statusEl.textContent = '音声が検出されませんでした。もう一度押して話してください';
+      } else if (e.error !== 'aborted') {
+        statusEl.textContent = '音声エラー(' + e.error + ')：もう一度押してください';
+      }
+    };
+
+    rec.onend = () => {
+      isStarting = false;
+      isRecording = false;
+      btn.classList.remove('recording');
+      // iOS Safariで1回目終了後にネイティブマイクセッションを確実に解放させる
+      try { rec.abort(); } catch (e) {}
+      recognition = null;
+
+      if (gotResult) {
+        statusEl.textContent = '✅ 追記しました。続ける場合は再度マイクを押してください';
+      } else if (statusEl.textContent.includes('聞き取り中')) {
+        statusEl.textContent = '認識できませんでした。もう一度押して話してください';
+      }
+    };
+
+    try {
+      rec.start();
+    } catch (err) {
+      isStarting = false;
+      isRecording = false;
+      btn.classList.remove('recording');
+      if (!retried) {
+        retried = true;
+        setTimeout(() => { startSession(); }, 250);
+      } else {
+        statusEl.textContent = '起動エラー：もう一度マイクボタンを押してください';
+      }
+    }
   };
 
-  rec.onresult = (event) => {
-    let sessionTranscript = '';
-    for (let i = 0; i < event.results.length; i++) {
-      sessionTranscript += event.results[i][0].transcript;
-    }
-    const clean = sessionTranscript.trim();
-    if (clean) {
-      gotResult = true;
-      targetEl.value = baseText ? (baseText + ' ' + clean) : clean;
-    }
-  };
-
-  rec.onerror = (e) => {
-    isRecording = false;
-    btn.classList.remove('recording');
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      statusEl.textContent = '⚠️ マイク許可が必要です（Safari設定またはキーボードの🎤をご使用ください）';
-    } else if (e.error === 'no-speech') {
-      statusEl.textContent = '音声が検出されませんでした。もう一度押して話してください';
-    } else {
-      statusEl.textContent = '音声エラー(' + e.error + ')：もう一度押してください';
-    }
-  };
-
-  rec.onend = () => {
-    isRecording = false;
-    btn.classList.remove('recording');
-    if (gotResult) {
-      statusEl.textContent = '✅ 追記しました。続ける場合は再度マイクを押してください';
-    } else if (statusEl.textContent.includes('聞き取り中')) {
-      statusEl.textContent = '認識できませんでした。もう一度押して話してください';
-    }
-  };
-
-  try {
-    rec.start();
-  } catch (err) {
-    isRecording = false;
-    btn.classList.remove('recording');
-    statusEl.textContent = '起動エラー：もう一度マイクボタンを押してください';
-  }
+  // 前回セッション解放の余白を持たせるため120ms後に起動
+  setTimeout(startSession, 120);
 }
 
 // ==========================================
