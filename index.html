@@ -117,7 +117,7 @@
     width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
     font-size: 15px; font-family: inherit; background: #fff; color: var(--text);
   }
-  textarea { min-height: 96px; resize: vertical; }
+  textarea { min-height: 92px; resize: vertical; }
   .date-clear-row { display: flex; gap: 6px; align-items: center; }
   .date-clear-row input[type="date"] { flex: 1; }
   .option-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
@@ -127,21 +127,23 @@
   }
   .opt-btn.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  .mic-box { text-align: center; padding: 16px 8px; background: #F8FAFC; border-radius: 12px; border: 1px dashed var(--border); margin-bottom: 10px; }
+  .mic-box { text-align: center; padding: 14px 8px; background: #F8FAFC; border-radius: 12px; border: 1px dashed var(--border); margin-bottom: 10px; }
   .mic-btn {
-    width: 72px; height: 72px; border-radius: 50%; border: none;
-    background: var(--accent); color: #fff; font-size: 28px; cursor: pointer;
+    width: 68px; height: 68px; border-radius: 50%; border: none;
+    background: var(--accent); color: #fff; font-size: 26px; cursor: pointer;
     box-shadow: 0 4px 12px rgba(43,108,176,0.35); transition: transform 0.15s;
   }
   .mic-btn.recording { background: var(--danger); animation: pulse 1.2s infinite; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.5); } 70% { box-shadow: 0 0 0 16px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
 
   .photo-preview-wrap { position: relative; text-align: center; margin-top: 8px; }
-  .photo-preview-wrap img { max-width: 100%; max-height: 240px; border-radius: 8px; border: 1px solid var(--border); }
+  .photo-preview-wrap img { max-width: 100%; max-height: 220px; border-radius: 8px; border: 1px solid var(--border); }
   .guide-note { font-size: 12px; color: var(--accent); background: #EFF6FF; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; }
 
   .missing-box { background: var(--warn-bg); border: 1px solid #FDE68A; border-radius: 8px; padding: 10px; margin: 8px 0; }
   .missing-title { font-size: 12px; font-weight: 700; color: var(--warn); margin-bottom: 6px; }
+
+  .action-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 
   nav.bottom-nav {
     position: fixed; bottom: 0; left: 0; right: 0;
@@ -198,7 +200,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.7</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.8</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -218,7 +220,7 @@
     <div id="task-list"></div>
   </section>
 
-  <!-- 2. 新規入力 -->
+  <!-- 2. 新規入力（基本＝そのまま即時登録、任意＝AI分析→確認待ち） -->
   <section id="tab-input" class="tab-panel">
     <div class="card">
       <div class="seg-group">
@@ -229,50 +231,21 @@
 
       <!-- 手動モード -->
       <div id="input-mode-手動">
-        <label class="field-label">種別ヒント（任意・AI自動判定可）</label>
-        <div class="option-grid" id="hint-category">
-          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-category', this, '')">自動判定</button>
-          <button type="button" class="opt-btn" onclick="selectOpt('hint-category', this, 'タスク')">タスク</button>
-          <button type="button" class="opt-btn" onclick="selectOpt('hint-category', this, 'アイディア')">アイディア</button>
-          <button type="button" class="opt-btn" onclick="selectOpt('hint-category', this, '予定')">予定</button>
-        </div>
-
-        <label class="field-label">働きかけ先ヒント（任意）</label>
-        <div class="option-grid" id="hint-target">
-          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-target', this, '')">未指定</button>
-          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, 'EG部長')">EG部長</button>
-          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, '事推')">事推</button>
-          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, '管理者')">管理者</button>
-          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, '自己')">自己</button>
-        </div>
-
-        <label class="field-label">優先度ヒント</label>
-        <div class="option-grid" id="hint-priority">
-          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-priority', this, 'TODO')">TODO</button>
-          <button type="button" class="opt-btn" onclick="selectOpt('hint-priority', this, '緊急')">緊急</button>
-        </div>
-
-        <label class="field-label">締切日／実施日（任意・デフォルト空白）</label>
-        <div class="date-clear-row">
-          <input type="date" id="manual-date" value="">
-          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('manual-date').value=''">✕ 削除</button>
-        </div>
-
-        <label class="field-label">キーワード入力（短文変換されます）</label>
-        <textarea id="manual-text" placeholder="例：EG部長 予算案の件 確認"></textarea>
+        <label class="field-label">内容・キーワード（基本はそのまま登録／AI短文化も可）</label>
+        <textarea id="manual-text" placeholder="例：EG部長 予算案の件を確認する"></textarea>
       </div>
 
       <!-- 写真モード -->
       <div id="input-mode-写真" style="display:none;">
         <div class="guide-note">
-          📌 複数の予定やタスクが映る場合は、<strong>画像の中央に最も大きく映っている1件のみ</strong>をAIが抽出します。
+          📌 AI分析を使う場合、複数の予定やタスクが映っていても<strong>画像の中央に最も大きく映っている1件のみ</strong>を抽出します。
         </div>
         <input type="file" id="photo-file" accept="image/*" capture="environment" onchange="handlePhotoSelect(event)">
         <div class="photo-preview-wrap" id="photo-preview-wrap" style="display:none;">
           <img id="photo-preview" src="" alt="プレビュー">
         </div>
-        <label class="field-label">補足メモ（任意）</label>
-        <input type="text" id="photo-memo" placeholder="例：公用カレンダーに入れて">
+        <label class="field-label">タイトル／補足メモ（AIなし即時登録時は必須）</label>
+        <input type="text" id="photo-memo" placeholder="例：指示書の件を事推MTGで共有">
       </div>
 
       <!-- 音声モード -->
@@ -288,8 +261,49 @@
         </div>
       </div>
 
-      <div style="margin-top:14px;">
-        <button type="button" class="btn btn-primary btn-block" onclick="handleAiSubmitClick()">✨ AIで解析・短文化する</button>
+      <!-- 全入力モード共通の属性指定 -->
+      <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+
+      <label class="field-label">種別</label>
+      <div class="option-grid" id="hint-category">
+        <button type="button" class="opt-btn selected" onclick="selectOpt('hint-category', this, 'タスク')">タスク</button>
+        <button type="button" class="opt-btn" onclick="selectOpt('hint-category', this, 'アイディア')">アイディア</button>
+        <button type="button" class="opt-btn" onclick="selectOpt('hint-category', this, '予定')">予定</button>
+      </div>
+
+      <div id="task-attr-wrap">
+        <label class="field-label">働きかけ先（タスク時）</label>
+        <div class="option-grid" id="hint-target">
+          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-target', this, '自己')">自己</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, 'EG部長')">EG部長</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, '事推')">事推</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-target', this, '管理者')">管理者</button>
+        </div>
+
+        <label class="field-label">優先度（タスク時）</label>
+        <div class="option-grid" id="hint-priority">
+          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-priority', this, 'TODO')">TODO</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-priority', this, '緊急')">緊急</button>
+        </div>
+      </div>
+
+      <label class="field-label">締切日／実施日（任意・デフォルト空白／空白時はカレンダー登録なし）</label>
+      <div class="date-clear-row">
+        <input type="date" id="manual-date" value="" onchange="toggleInputCalRow()">
+        <button type="button" class="btn btn-outline btn-sm" onclick="clearInputDate()">✕ 日付削除</button>
+      </div>
+
+      <div id="input-cal-wrap" style="display:none; margin-top:6px;">
+        <label class="field-label">カレンダー登録先（日付あり時）</label>
+        <div class="option-grid" id="hint-cal-type">
+          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-cal-type', this, '私用')">私用カレンダー</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('hint-cal-type', this, '公用')">公用（会社カレンダー）</button>
+        </div>
+      </div>
+
+      <div class="action-stack">
+        <button type="button" class="btn btn-primary btn-block" onclick="submitDirectItem()">✅ そのまま登録する（確認なし）</button>
+        <button type="button" class="btn btn-outline-accent btn-block" onclick="handleAiSubmitClick()">✨ AIで分析・短文化する（確認待ちへ）</button>
       </div>
     </div>
   </section>
@@ -297,7 +311,7 @@
   <!-- 3. 確認待ち -->
   <section id="tab-drafts" class="tab-panel">
     <div class="guide-note">
-      ⏳ AI解析中に画面を閉じても、ここに結果が保存されます。OKで本登録、NGで安全に退避（手動編集待ち）します。
+      ⏳ 「✨ AIで分析・短文化する」を実行したアイテムのみここに表示されます。最終確認してOKで本登録、NGで退避します。
     </div>
     <div id="draft-list"></div>
   </section>
@@ -361,10 +375,10 @@
   <button class="nav-item" onclick="switchTab('events', this)"><span class="nav-icon">📅</span><span>予定・分析</span></button>
 </nav>
 
-<!-- モーダル1：機密性確認（写真解析時のみ・2ボタン簡易版） -->
+<!-- モーダル1：機密性確認（写真AI解析時のみ・2ボタン簡易版） -->
 <div class="modal-backdrop" id="modal-confidential">
   <div class="modal">
-    <h3>🔒 写真解析前の機密性確認</h3>
+    <h3>🔒 写真AI解析前の機密性確認</h3>
     <div class="warn-banner">
       撮影した画像をGemini APIへ送信します。<strong>社外秘・個人情報・機密情報</strong>が映り込んでいないか確認してください。
     </div>
@@ -424,7 +438,7 @@
   <div class="modal">
     <h3>⚙️ GAS API 接続設定</h3>
     <div class="guide-note" style="margin-bottom:10px;">
-      💡 保存すると端末ストレージ＋URL末尾（#cfg）に自動記憶されます。<strong>保存後にSafariの「共有＞ホーム画面に追加」を行う</strong>と、次回から設定なしで直接起動します（古いアイコンがある場合は削除して再追加してください）。
+      💡 保存すると端末ストレージ＋URL末尾（#cfg）に自動記憶されます。
     </div>
     <label class="field-label">GAS ウェブアプリURL</label>
     <input type="url" id="set-api-url" placeholder="https://script.google.com/macros/s/.../exec">
@@ -441,14 +455,14 @@
 
 <script>
 // ==========================================
-// 状態管理・設定の多重永続化（URLハッシュ / localStorage / Cookie / IndexedDB）
+// 状態管理・設定の多重永続化
 // ==========================================
 const state = {
   apiUrl: '',
   apiToken: '',
   meetingFilter: '全て',
   inputMode: '手動',
-  hints: { category: '', target: '', priority: 'TODO' },
+  hints: { category: 'タスク', target: '自己', priority: 'TODO', calendar_type: '私用' },
   evCalType: '私用',
   photoBase64: '',
   photoMimeType: '',
@@ -559,9 +573,7 @@ async function persistConfig(url, token) {
 }
 
 async function restoreConfig() {
-  // 1. URLハッシュ（PWAホーム画面アイコン起動時に最も確実）
   let cfg = decodeConfigHash(window.location.hash);
-  // 2. localStorage
   if (!cfg) {
     try {
       const u = localStorage.getItem('task_v2_api_url');
@@ -569,9 +581,7 @@ async function restoreConfig() {
       if (u && t) cfg = { url: u, token: t };
     } catch (e) {}
   }
-  // 3. Cookie
   if (!cfg) cfg = loadFromCookie();
-  // 4. IndexedDB
   if (!cfg) cfg = await loadFromIndexedDB();
 
   if (cfg && cfg.url && cfg.token) {
@@ -670,7 +680,7 @@ async function changeTaskStatus(taskId, newStatus) {
 }
 
 // ==========================================
-// 新規入力＆機密性確認（写真のみ）
+// 新規入力（基本：そのまま即時登録 ／ 任意：AI分析→確認待ち）
 // ==========================================
 function setInputMode(mode) {
   state.inputMode = mode;
@@ -683,10 +693,43 @@ function setInputMode(mode) {
 function selectOpt(groupId, btn, val) {
   document.querySelectorAll(`#${groupId} .opt-btn`).forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
-  if (groupId === 'hint-category') state.hints.category = val;
+  if (groupId === 'hint-category') {
+    state.hints.category = val;
+    document.getElementById('task-attr-wrap').style.display = (val === 'タスク') ? 'block' : 'none';
+    toggleInputCalRow();
+  }
   if (groupId === 'hint-target') state.hints.target = val;
   if (groupId === 'hint-priority') state.hints.priority = val;
+  if (groupId === 'hint-cal-type') state.hints.calendar_type = val;
   if (groupId === 'ev-cal-type') state.evCalType = val;
+}
+
+function toggleInputCalRow() {
+  const hasDate = !!document.getElementById('manual-date').value;
+  const isEvent = state.hints.category === '予定';
+  document.getElementById('input-cal-wrap').style.display = (hasDate || isEvent) ? 'block' : 'none';
+}
+
+function clearInputDate() {
+  document.getElementById('manual-date').value = '';
+  toggleInputCalRow();
+}
+
+function resetInputForm() {
+  document.getElementById('manual-text').value = '';
+  document.getElementById('manual-date').value = '';
+  document.getElementById('voice-text').value = '';
+  document.getElementById('photo-memo').value = '';
+  state.photoBase64 = '';
+  document.getElementById('photo-preview-wrap').style.display = 'none';
+  document.getElementById('photo-file').value = '';
+  toggleInputCalRow();
+}
+
+function getCurrentInputText() {
+  if (state.inputMode === '手動') return document.getElementById('manual-text').value.trim();
+  if (state.inputMode === '音声') return document.getElementById('voice-text').value.trim();
+  return document.getElementById('photo-memo').value.trim();
 }
 
 function handlePhotoSelect(e) {
@@ -713,6 +756,44 @@ function handlePhotoSelect(e) {
   reader.readAsDataURL(file);
 }
 
+// 【基本フロー】AI分析・確認画面を経由せずそのまま本登録
+async function submitDirectItem() {
+  const text = getCurrentInputText();
+  const evDate = document.getElementById('manual-date').value || '';
+
+  if (!text) {
+    showToast(state.inputMode === '写真' ? 'タイトル／補足メモを入力してください' : '内容を入力してください');
+    return;
+  }
+  if (state.hints.category === '予定' && !evDate) {
+    showToast('「予定」として登録する場合は実施日を選択してください');
+    return;
+  }
+
+  const payload = {
+    inputType: state.inputMode,
+    content: text,
+    category: state.hints.category || 'タスク',
+    target: state.hints.target || '自己',
+    priority: state.hints.priority || 'TODO',
+    event_date: evDate,
+    calendar_type: state.hints.calendar_type || '私用',
+    imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
+    imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
+  };
+
+  resetInputForm();
+  showToast('登録中...');
+  try {
+    await callApi('createDirectItem', payload);
+    await loadDashboard();
+    showToast('✅ そのまま登録しました');
+  } catch (e) {
+    showToast('登録エラー: ' + e.message, 4000);
+  }
+}
+
+// 【オプションフロー】必要に応じてAI分析を使い、確認画面（確認待ちタブ）経由で登録
 function handleAiSubmitClick() {
   if (state.inputMode === '写真') {
     if (!state.photoBase64) {
@@ -724,9 +805,7 @@ function handleAiSubmitClick() {
     document.getElementById('conf-preview-text').textContent = memo ? `補足メモ: ${memo}` : '（補足メモなし）';
     openModal('modal-confidential');
   } else {
-    const text = state.inputMode === '手動'
-      ? document.getElementById('manual-text').value.trim()
-      : document.getElementById('voice-text').value.trim();
+    const text = getCurrentInputText();
     if (!text) {
       showToast('内容を入力してください');
       return;
@@ -738,40 +817,36 @@ function handleAiSubmitClick() {
 async function executeAiSend() {
   closeModal('modal-confidential');
   const manualDate = document.getElementById('manual-date').value || '';
-  const hintsObj = state.inputMode === '手動'
-    ? { ...state.hints, event_date: manualDate }
-    : {};
+  const hintsObj = {
+    category: state.hints.category,
+    target: state.hints.target,
+    priority: state.hints.priority,
+    calendar_type: state.hints.calendar_type,
+    event_date: manualDate
+  };
 
   const payload = {
     inputType: state.inputMode,
-    rawText: state.inputMode === '手動' ? document.getElementById('manual-text').value.trim()
-           : state.inputMode === '音声' ? document.getElementById('voice-text').value.trim()
-           : document.getElementById('photo-memo').value.trim(),
+    rawText: getCurrentInputText(),
     hints: hintsObj,
     imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
     imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
   };
 
-  document.getElementById('manual-text').value = '';
-  document.getElementById('manual-date').value = '';
-  document.getElementById('voice-text').value = '';
-  document.getElementById('photo-memo').value = '';
-  state.photoBase64 = '';
-  document.getElementById('photo-preview-wrap').style.display = 'none';
-  document.getElementById('photo-file').value = '';
+  resetInputForm();
 
-  showToast('AI解析を開始しました（画面を閉じても確認待ちに保存されます）', 3500);
+  showToast('AI解析を開始しました（完了後「確認待ち」タブへ入ります）', 3500);
   try {
     await callApi('createAndAnalyzeDraft', payload);
     await loadDashboard();
-    showToast('✨ AI解析完了！「確認待ち」タブで確認してください', 3500);
+    showToast('✨ AI解析完了！「確認待ち」タブで最終確認してください', 3500);
   } catch (e) {
     showToast('AI解析エラー: ' + e.message, 4000);
   }
 }
 
 // ==========================================
-// 独自マイクボタン（新規インスタンス同期起動 ＋ iOS 2回目以降OS制限時の自動キーボード誘導）
+// 独自マイクボタン
 // ==========================================
 let recognition = null;
 let isRecording = false;
@@ -799,13 +874,11 @@ function toggleVoiceInput(targetInputId, btnId, statusId) {
     return;
   }
 
-  // 録音中に再度押された場合は停止
   if (isRecording && recognition) {
     try { recognition.stop(); } catch (e) {}
     return;
   }
 
-  // 前回のインスタンスは再利用せず破棄し、毎回新しいインスタンスをタップイベント内で同期生成する
   recognition = null;
   const baseText = targetEl.value.trim();
   let gotResult = false;
@@ -843,7 +916,6 @@ function toggleVoiceInput(targetInputId, btnId, statusId) {
     if (e.error === 'no-speech') {
       statusEl.textContent = '音声が検出されませんでした。もう一度押すか下の欄のキーボード 🎤 で入力できます';
     } else if (e.error === 'aborted' || e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      // iOS PWAではOSのセキュリティ仕様により2回目以降のWeb音声認識がブロックされるため、即座に入力欄末尾へカーソルを移動
       statusEl.innerHTML = 'ℹ️ iPhoneのOS仕様により2回目以降はWebマイクが制限されます。<br><strong>下の入力欄を開いたので、キーボード右下の 🎤 で続けて追記してください。</strong>';
       focusTextEnd(targetEl);
     } else {
@@ -968,7 +1040,7 @@ function renderDrafts() {
         </div>
 
         <div class="card-actions" style="margin-top:12px;">
-          <button class="btn btn-success" style="flex:2;" onclick="confirmDraftItem('${id}', ${prop.is_all_day !== false}, '${esc(prop.start_time||'')}', '${esc(prop.end_time||'')}', '${esc(prop.event_memo||'')}')">✓ OK（本登録）</button>
+          <button class="btn btn-success" style="flex:2;" onclick="confirmDraftItem('${id}', '${esc(prop.event_memo||'')}')">✓ OK（本登録）</button>
           ${st === '確認待ち' ? `<button class="btn btn-danger" style="flex:1;" onclick="rejectDraftItem('${id}')">✕ NG退避</button>` : ''}
         </div>
       </div>`;
@@ -998,13 +1070,14 @@ async function submitSupplement() {
   } catch (e) { showToast('エラー: ' + e.message, 4000); }
 }
 
-async function confirmDraftItem(id, isAllDay, startTime, endTime, eventMemo) {
+async function confirmDraftItem(id, eventMemo) {
   const cat = document.getElementById('drf-cat-' + id).value;
   const evDate = document.getElementById('drf-date-' + id).value || '';
   if (cat === '予定' && !evDate) {
     showToast('「予定」として登録する場合は実施日を選択してください');
     return;
   }
+  // 確認画面では日付のみ指定しているため、確実に終日予定（is_all_day: true）として渡す
   const finalData = {
     category: cat,
     summary_text: document.getElementById('drf-text-' + id).value.trim(),
@@ -1012,9 +1085,9 @@ async function confirmDraftItem(id, isAllDay, startTime, endTime, eventMemo) {
     priority: document.getElementById('drf-prio-' + id).value,
     event_date: evDate,
     calendar_type: document.getElementById('drf-cal-' + id).value,
-    is_all_day: isAllDay,
-    start_time: startTime,
-    end_time: endTime,
+    is_all_day: true,
+    start_time: '',
+    end_time: '',
     event_memo: eventMemo
   };
   if (!finalData.summary_text) { showToast('内容が空です'); return; }
@@ -1107,13 +1180,21 @@ async function submitDirectEvent() {
   const date = document.getElementById('ev-date').value;
   if (!title || !date) { showToast('タイトルと実施日は必須です'); return; }
   const isAllDay = document.getElementById('ev-allday').checked;
+  const startTime = isAllDay ? '' : document.getElementById('ev-start').value;
+  const endTime = isAllDay ? '' : document.getElementById('ev-end').value;
+
+  if (!isAllDay && startTime && endTime && endTime <= startTime) {
+    showToast('終了時刻は開始時刻より後の時間を指定してください');
+    return;
+  }
+
   showToast('カレンダー連携中...');
   try {
     const res = await callApi('createDirectEvent', {
       calendar_type: state.evCalType,
       title, event_date: date, is_all_day: isAllDay,
-      start_time: isAllDay ? '' : document.getElementById('ev-start').value,
-      end_time: isAllDay ? '' : document.getElementById('ev-end').value,
+      start_time: startTime,
+      end_time: endTime,
       event_memo: document.getElementById('ev-memo').value.trim()
     });
     document.getElementById('ev-title').value = '';
