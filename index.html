@@ -92,7 +92,13 @@
   .btn-success { background: var(--success); color: #fff; }
   .btn-danger { background: var(--danger); color: #fff; }
   .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
-  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  /* 白抜き・枠線のみ色付きの控えめボタン */
+  .btn-outline-accent { background: #fff; border: 1px solid var(--accent); color: var(--accent); }
+  .btn-outline-accent:active { background: #EFF6FF; }
+  .btn-outline-success { background: #fff; border: 1px solid var(--success); color: var(--success); }
+  .btn-outline-success:active { background: #ECFDF5; }
+
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
   .btn-block { width: 100%; padding: 12px; font-size: 15px; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -518,8 +524,8 @@ function renderTasks() {
         ${t['画像URL'] ? `<div style="margin-bottom:6px;"><a href="${esc(t['画像URL'])}" target="_blank" style="font-size:12px;">🖼️ 添付画像を開く</a></div>` : ''}
         <div class="card-actions">
           ${st !== '未対応' ? `<button class="btn btn-outline btn-sm" onclick="changeTaskStatus('${t['タスクID']}','未対応')">未対応に戻す</button>` : ''}
-          ${st !== '対応中' ? `<button class="btn btn-accent btn-sm" onclick="changeTaskStatus('${t['タスクID']}','対応中')">対応中（待ち）</button>` : ''}
-          <button class="btn btn-success btn-sm" onclick="changeTaskStatus('${t['タスクID']}','対応済')">✓ 対応済（非表示）</button>
+          ${st !== '対応中' ? `<button class="btn btn-outline-accent btn-sm" onclick="changeTaskStatus('${t['タスクID']}','対応中')">対応中（待ち）</button>` : ''}
+          <button class="btn btn-outline-success btn-sm" onclick="changeTaskStatus('${t['タスクID']}','対応済')">✓ 対応済（非表示）</button>
         </div>
       </div>`;
   }).join('');
@@ -588,7 +594,6 @@ function handleAiSubmitClick() {
     document.getElementById('conf-preview-text').textContent = memo ? `補足メモ: ${memo}` : '（補足メモなし）';
     openModal('modal-confidential');
   } else {
-    // 手動・音声は機密確認モーダルをスキップして直接送信
     const text = state.inputMode === '手動'
       ? document.getElementById('manual-text').value.trim()
       : document.getElementById('voice-text').value.trim();
@@ -617,7 +622,6 @@ async function executeAiSend() {
     imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
   };
 
-  // 入力欄クリア
   document.getElementById('manual-text').value = '';
   document.getElementById('manual-date').value = '';
   document.getElementById('voice-text').value = '';
@@ -637,53 +641,43 @@ async function executeAiSend() {
 }
 
 // ==========================================
-// 独自マイクボタン（2回目以降も確実に動作するクリーン再生成版）
+// 独自マイクボタン（iOS Safari / PC両対応・リアルタイム細切れ追記版）
 // ==========================================
 let recognition = null;
 let isRecording = false;
 let activeMicBtn = null;
 let activeStatusEl = null;
 
-function cleanupRecognition() {
-  if (recognition) {
-    recognition.onstart = null;
-    recognition.onresult = null;
-    recognition.onerror = null;
-    recognition.onend = null;
-    try { recognition.abort(); } catch (e) {}
-    recognition = null;
-  }
-  isRecording = false;
-  if (activeMicBtn) activeMicBtn.classList.remove('recording');
-}
-
 function toggleVoiceInput(targetInputId, btnId, statusId) {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    showToast('このブラウザは音声認識に未対応です（Safari/Chromeをご利用ください）', 4000);
+    showToast('このブラウザは音声認識に未対応です', 3500);
     return;
   }
+
   const btn = document.getElementById(btnId);
   const statusEl = document.getElementById(statusId);
+  const targetEl = document.getElementById(targetInputId);
 
-  // すでに録音中なら停止してクリーンアップ
-  if (isRecording) {
-    cleanupRecognition();
-    statusEl.textContent = '⏹️ 停止しました。追記するには再度マイクを押してください';
+  // 録音中に再度押された場合は通常停止（onendで確定）
+  if (isRecording && recognition) {
+    try { recognition.stop(); } catch (e) {}
     return;
   }
 
-  // 前回のインスタンスを完全に破棄してから新規作成（iOS Safari 2回目以降フリーズ対策）
-  cleanupRecognition();
-  activeMicBtn = btn;
-  activeStatusEl = statusEl;
+  // ボタンを押した時点の既存テキストをベースとして保持
+  const baseText = targetEl.value.trim();
+  let gotResult = false;
 
   const rec = new SpeechRec();
   rec.lang = 'ja-JP';
-  rec.interimResults = false;
+  rec.interimResults = true;   // 話している途中からリアルタイム反映（iOSでの取りこぼし防止）
   rec.continuous = false;
   rec.maxAlternatives = 1;
+
   recognition = rec;
+  activeMicBtn = btn;
+  activeStatusEl = statusEl;
 
   rec.onstart = () => {
     isRecording = true;
@@ -692,41 +686,45 @@ function toggleVoiceInput(targetInputId, btnId, statusId) {
   };
 
   rec.onresult = (event) => {
-    let appended = '';
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      if (event.results[i].isFinal) {
-        appended += event.results[i][0].transcript;
-      }
+    let sessionTranscript = '';
+    for (let i = 0; i < event.results.length; i++) {
+      sessionTranscript += event.results[i][0].transcript;
     }
-    if (appended) {
-      const el = document.getElementById(targetInputId);
-      const current = el.value.trim();
-      el.value = current ? (current + ' ' + appended.trim()) : appended.trim();
+    const clean = sessionTranscript.trim();
+    if (clean) {
+      gotResult = true;
+      targetEl.value = baseText ? (baseText + ' ' + clean) : clean;
     }
   };
 
   rec.onerror = (e) => {
-    cleanupRecognition();
-    if (e.error === 'no-speech') {
+    isRecording = false;
+    btn.classList.remove('recording');
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      statusEl.textContent = '⚠️ マイク許可が必要です（Safari設定またはキーボードの🎤をご使用ください）';
+    } else if (e.error === 'no-speech') {
       statusEl.textContent = '音声が検出されませんでした。もう一度押して話してください';
-    } else if (e.error !== 'aborted') {
+    } else {
       statusEl.textContent = '音声エラー(' + e.error + ')：もう一度押してください';
     }
   };
 
   rec.onend = () => {
-    const wasRecording = isRecording;
-    cleanupRecognition();
-    if (wasRecording) {
+    isRecording = false;
+    btn.classList.remove('recording');
+    if (gotResult) {
       statusEl.textContent = '✅ 追記しました。続ける場合は再度マイクを押してください';
+    } else if (statusEl.textContent.includes('聞き取り中')) {
+      statusEl.textContent = '認識できませんでした。もう一度押して話してください';
     }
   };
 
   try {
     rec.start();
   } catch (err) {
-    cleanupRecognition();
-    statusEl.textContent = '起動再試行中... もう一度マイクを押してください';
+    isRecording = false;
+    btn.classList.remove('recording');
+    statusEl.textContent = '起動エラー：もう一度マイクボタンを押してください';
   }
 }
 
@@ -759,7 +757,6 @@ function renderDrafts() {
 
     const cat = prop.category || 'タスク';
     const summary = st === 'NG退避(手動待ち)' ? (d['生テキスト'] || '') : (prop.summary_text || d['生テキスト'] || '');
-    // デフォルト日付は空白（AIや事前入力で日付が明示された場合のみセット）
     const initDate = prop.event_date ? String(prop.event_date).slice(0, 10) : '';
 
     return `
