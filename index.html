@@ -33,7 +33,6 @@
     padding-top: 56px;
     padding-bottom: calc(72px + var(--safe-bottom));
   }
-  /* Header */
   header {
     position: fixed; top: 0; left: 0; right: 0; height: 56px;
     background: var(--primary); color: #fff;
@@ -48,12 +47,10 @@
   }
   .icon-btn:active { background: rgba(255,255,255,0.3); }
 
-  /* Main Container */
   main { max-width: 760px; margin: 0 auto; padding: 12px; }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
 
-  /* Filter Chips */
   .chips {
     display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px;
     -webkit-overflow-scrolling: touch;
@@ -65,7 +62,6 @@
   }
   .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-  /* Cards */
   .card {
     background: var(--card); border-radius: 12px; padding: 14px;
     margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
@@ -75,12 +71,11 @@
   .card.todo { border-left: 5px solid var(--accent); }
   .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
   .badges { display: flex; gap: 5px; flex-wrap: wrap; }
-  .badge {
-    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
-  }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
   .b-urgent { background: var(--danger-bg); color: var(--danger); }
   .b-todo { background: #EFF6FF; color: var(--accent); }
   .b-meeting { background: #F1F5F9; color: var(--primary); }
+  .b-deadline { background: #FDF2F8; color: #BE185D; }
   .b-status-未対応 { background: #FEF3C7; color: #B45309; }
   .b-status-対応中 { background: #DBEAFE; color: #1D4ED8; }
   .b-status-ok { background: var(--success-bg); color: var(--success); }
@@ -88,7 +83,6 @@
   .card-meta { font-size: 11px; color: var(--muted); }
   .card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 
-  /* Buttons */
   .btn {
     border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px;
     font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -102,7 +96,6 @@
   .btn-block { width: 100%; padding: 12px; font-size: 15px; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  /* Segmented Control */
   .seg-group { display: flex; background: #E2E8F0; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
   .seg-btn {
     flex: 1; border: none; background: transparent; padding: 8px; border-radius: 8px;
@@ -110,13 +103,14 @@
   }
   .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 
-  /* Forms */
   label.field-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
   input[type="text"], input[type="password"], input[type="url"], input[type="date"], input[type="time"], textarea, select {
     width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
     font-size: 15px; font-family: inherit; background: #fff; color: var(--text);
   }
   textarea { min-height: 96px; resize: vertical; }
+  .date-clear-row { display: flex; gap: 6px; align-items: center; }
+  .date-clear-row input[type="date"] { flex: 1; }
   .option-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
   .opt-btn {
     padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
@@ -124,7 +118,6 @@
   }
   .opt-btn.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  /* Mic Button */
   .mic-box { text-align: center; padding: 16px 8px; background: #F8FAFC; border-radius: 12px; border: 1px dashed var(--border); margin-bottom: 10px; }
   .mic-btn {
     width: 72px; height: 72px; border-radius: 50%; border: none;
@@ -134,16 +127,13 @@
   .mic-btn.recording { background: var(--danger); animation: pulse 1.2s infinite; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.5); } 70% { box-shadow: 0 0 0 16px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
 
-  /* Photo Preview */
   .photo-preview-wrap { position: relative; text-align: center; margin-top: 8px; }
   .photo-preview-wrap img { max-width: 100%; max-height: 240px; border-radius: 8px; border: 1px solid var(--border); }
   .guide-note { font-size: 12px; color: var(--accent); background: #EFF6FF; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; }
 
-  /* Missing Fields */
   .missing-box { background: var(--warn-bg); border: 1px solid #FDE68A; border-radius: 8px; padding: 10px; margin: 8px 0; }
   .missing-title { font-size: 12px; font-weight: 700; color: var(--warn); margin-bottom: 6px; }
 
-  /* Bottom Navigation */
   nav.bottom-nav {
     position: fixed; bottom: 0; left: 0; right: 0;
     height: calc(62px + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
@@ -164,7 +154,6 @@
     display: none; align-items: center; justify-content: center;
   }
 
-  /* Modal */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(15,23,42,0.6);
     display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200;
@@ -184,7 +173,6 @@
     padding: 10px; font-size: 13px; max-height: 140px; overflow-y: auto; white-space: pre-wrap; margin-bottom: 10px;
   }
 
-  /* Toast & Loading */
   #toast {
     position: fixed; bottom: calc(74px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
     background: #1E293B; color: #fff; padding: 10px 16px; border-radius: 24px;
@@ -255,8 +243,14 @@
           <button type="button" class="opt-btn" onclick="selectOpt('hint-priority', this, '緊急')">緊急</button>
         </div>
 
+        <label class="field-label">締切日／実施日（任意・デフォルト空白）</label>
+        <div class="date-clear-row">
+          <input type="date" id="manual-date" value="">
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('manual-date').value=''">✕ 削除</button>
+        </div>
+
         <label class="field-label">キーワード入力（短文変換されます）</label>
-        <textarea id="manual-text" placeholder="例：EG部長 予算案の件 来週までに確認"></textarea>
+        <textarea id="manual-text" placeholder="例：EG部長 予算案の件 確認"></textarea>
       </div>
 
       <!-- 写真モード -->
@@ -286,7 +280,7 @@
       </div>
 
       <div style="margin-top:14px;">
-        <button type="button" class="btn btn-primary btn-block" onclick="openConfidentialityGate()">✨ AIで解析・短文化する（送信前確認へ）</button>
+        <button type="button" class="btn btn-primary btn-block" onclick="handleAiSubmitClick()">✨ AIで解析・短文化する</button>
       </div>
     </div>
   </section>
@@ -358,24 +352,20 @@
   <button class="nav-item" onclick="switchTab('events', this)"><span class="nav-icon">📅</span><span>予定・分析</span></button>
 </nav>
 
-<!-- モーダル1：機密性確認チェックゲート -->
+<!-- モーダル1：機密性確認（写真解析時のみ・2ボタン簡易版） -->
 <div class="modal-backdrop" id="modal-confidential">
   <div class="modal">
-    <h3>🔒 Gemini送信前の機密性チェック</h3>
+    <h3>🔒 写真解析前の機密性確認</h3>
     <div class="warn-banner">
-      無料枠のGemini APIへ送信します。<strong>社外秘・個人情報・機密情報</strong>が含まれていないか必ず確認してください。問題がある場合はキャンセルしてください。
+      撮影した画像をGemini APIへ送信します。<strong>社外秘・個人情報・機密情報</strong>が映り込んでいないか確認してください。
+    </div>
+    <div id="conf-preview-img-wrap" style="text-align:center; margin-bottom:10px;">
+      <img id="conf-preview-img" style="max-height:180px; border-radius:6px; border:1px solid var(--border);">
     </div>
     <div class="preview-box" id="conf-preview-text"></div>
-    <div id="conf-preview-img-wrap" style="text-align:center; margin-bottom:10px; display:none;">
-      <img id="conf-preview-img" style="max-height:140px; border-radius:6px;">
-    </div>
-    <label style="display:flex; align-items:flex-start; gap:8px; font-size:13px; margin-bottom:14px; cursor:pointer;">
-      <input type="checkbox" id="conf-checkbox" style="width:auto; margin-top:3px;" onchange="document.getElementById('btn-conf-send').disabled = !this.checked">
-      <span>機密情報・個人情報が含まれていないことを確認しました</span>
-    </label>
-    <div style="display:flex; gap:8px;">
-      <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-confidential')">キャンセル</button>
-      <button class="btn btn-primary" id="btn-conf-send" style="flex:1;" disabled onclick="executeAiSend()">確認して送信</button>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-confidential')">戻る</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="executeAiSend()">解析を実行する</button>
     </div>
   </div>
 </div>
@@ -456,7 +446,6 @@ const state = {
   promoteIdeaId: ''
 };
 
-// 初期化
 window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('ev-date').value = new Date().toISOString().split('T')[0];
   if (!state.apiUrl || !state.apiToken) {
@@ -467,7 +456,7 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 // ==========================================
-// API通信共通関数（CORS回避: text/plain）
+// API通信共通関数
 // ==========================================
 async function callApi(action, payload = {}) {
   if (!state.apiUrl || !state.apiToken) {
@@ -513,6 +502,7 @@ function renderTasks() {
   wrap.innerHTML = list.map(t => {
     const isUrgent = t['優先度'] === '緊急';
     const st = t['状態'];
+    const deadline = t['締切日'] ? String(t['締切日']).slice(0, 10) : '';
     return `
       <div class="card ${isUrgent ? 'urgent' : 'todo'}">
         <div class="card-header">
@@ -520,6 +510,7 @@ function renderTasks() {
             <span class="badge ${isUrgent ? 'b-urgent' : 'b-todo'}">${esc(t['優先度'])}</span>
             <span class="badge b-meeting">${esc(t['議論の場'])}（${esc(t['働きかけ先'])}）</span>
             <span class="badge b-status-${esc(st)}">${esc(st)}</span>
+            ${deadline ? `<span class="badge b-deadline">📅 締切: ${esc(deadline)}</span>` : ''}
           </div>
           <span class="card-meta">${esc(String(t['登録日時']).slice(5, 16))}</span>
         </div>
@@ -543,7 +534,7 @@ async function changeTaskStatus(taskId, newStatus) {
 }
 
 // ==========================================
-// 新規入力＆機密性確認ゲート
+// 新規入力＆機密性確認（写真のみ）
 // ==========================================
 function setInputMode(mode) {
   state.inputMode = mode;
@@ -569,7 +560,6 @@ function handlePhotoSelect(e) {
   reader.onload = ev => {
     const img = new Image();
     img.onload = () => {
-      // 通信軽量化のため最大幅1200pxへリサイズ
       const maxW = 1200;
       const scale = Math.min(1, maxW / img.width);
       const canvas = document.createElement('canvas');
@@ -587,46 +577,49 @@ function handlePhotoSelect(e) {
   reader.readAsDataURL(file);
 }
 
-function openConfidentialityGate() {
-  let text = '';
-  if (state.inputMode === '手動') text = document.getElementById('manual-text').value.trim();
-  if (state.inputMode === '音声') text = document.getElementById('voice-text').value.trim();
-  if (state.inputMode === '写真') text = document.getElementById('photo-memo').value.trim();
-
-  if (state.inputMode !== '写真' && !text) {
-    showToast('内容を入力してください'); return;
-  }
-  if (state.inputMode === '写真' && !state.photoBase64) {
-    showToast('写真を選択または撮影してください'); return;
-  }
-
-  document.getElementById('conf-preview-text').textContent = text || '（テキストなし・画像のみ）';
-  const imgWrap = document.getElementById('conf-preview-img-wrap');
-  if (state.inputMode === '写真' && state.photoBase64) {
+function handleAiSubmitClick() {
+  if (state.inputMode === '写真') {
+    if (!state.photoBase64) {
+      showToast('写真を選択または撮影してください');
+      return;
+    }
+    const memo = document.getElementById('photo-memo').value.trim();
     document.getElementById('conf-preview-img').src = `data:${state.photoMimeType};base64,${state.photoBase64}`;
-    imgWrap.style.display = 'block';
+    document.getElementById('conf-preview-text').textContent = memo ? `補足メモ: ${memo}` : '（補足メモなし）';
+    openModal('modal-confidential');
   } else {
-    imgWrap.style.display = 'none';
+    // 手動・音声は機密確認モーダルをスキップして直接送信
+    const text = state.inputMode === '手動'
+      ? document.getElementById('manual-text').value.trim()
+      : document.getElementById('voice-text').value.trim();
+    if (!text) {
+      showToast('内容を入力してください');
+      return;
+    }
+    executeAiSend();
   }
-  document.getElementById('conf-checkbox').checked = false;
-  document.getElementById('btn-conf-send').disabled = true;
-  openModal('modal-confidential');
 }
 
 async function executeAiSend() {
   closeModal('modal-confidential');
+  const manualDate = document.getElementById('manual-date').value || '';
+  const hintsObj = state.inputMode === '手動'
+    ? { ...state.hints, event_date: manualDate }
+    : {};
+
   const payload = {
     inputType: state.inputMode,
     rawText: state.inputMode === '手動' ? document.getElementById('manual-text').value.trim()
            : state.inputMode === '音声' ? document.getElementById('voice-text').value.trim()
            : document.getElementById('photo-memo').value.trim(),
-    hints: state.inputMode === '手動' ? state.hints : {},
+    hints: hintsObj,
     imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
     imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
   };
 
-  // 入力欄をクリアし、中断しても良いことを通知
+  // 入力欄クリア
   document.getElementById('manual-text').value = '';
+  document.getElementById('manual-date').value = '';
   document.getElementById('voice-text').value = '';
   document.getElementById('photo-memo').value = '';
   state.photoBase64 = '';
@@ -644,10 +637,25 @@ async function executeAiSend() {
 }
 
 // ==========================================
-// 独自マイクボタン（Web Speech API 細切れ追記）
+// 独自マイクボタン（2回目以降も確実に動作するクリーン再生成版）
 // ==========================================
 let recognition = null;
 let isRecording = false;
+let activeMicBtn = null;
+let activeStatusEl = null;
+
+function cleanupRecognition() {
+  if (recognition) {
+    recognition.onstart = null;
+    recognition.onresult = null;
+    recognition.onerror = null;
+    recognition.onend = null;
+    try { recognition.abort(); } catch (e) {}
+    recognition = null;
+  }
+  isRecording = false;
+  if (activeMicBtn) activeMicBtn.classList.remove('recording');
+}
 
 function toggleVoiceInput(targetInputId, btnId, statusId) {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -658,35 +666,68 @@ function toggleVoiceInput(targetInputId, btnId, statusId) {
   const btn = document.getElementById(btnId);
   const statusEl = document.getElementById(statusId);
 
-  if (isRecording && recognition) {
-    recognition.stop();
+  // すでに録音中なら停止してクリーンアップ
+  if (isRecording) {
+    cleanupRecognition();
+    statusEl.textContent = '⏹️ 停止しました。追記するには再度マイクを押してください';
     return;
   }
 
-  recognition = new SpeechRec();
-  recognition.lang = 'ja-JP';
-  recognition.interimResults = false;
-  recognition.continuous = false;
+  // 前回のインスタンスを完全に破棄してから新規作成（iOS Safari 2回目以降フリーズ対策）
+  cleanupRecognition();
+  activeMicBtn = btn;
+  activeStatusEl = statusEl;
 
-  recognition.onstart = () => {
+  const rec = new SpeechRec();
+  rec.lang = 'ja-JP';
+  rec.interimResults = false;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  recognition = rec;
+
+  rec.onstart = () => {
     isRecording = true;
     btn.classList.add('recording');
     statusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
   };
-  recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript;
-    const el = document.getElementById(targetInputId);
-    el.value = el.value ? (el.value + ' ' + transcript) : transcript;
+
+  rec.onresult = (event) => {
+    let appended = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) {
+        appended += event.results[i][0].transcript;
+      }
+    }
+    if (appended) {
+      const el = document.getElementById(targetInputId);
+      const current = el.value.trim();
+      el.value = current ? (current + ' ' + appended.trim()) : appended.trim();
+    }
   };
-  recognition.onerror = (e) => {
-    statusEl.textContent = 'エラー: ' + e.error + '（もう一度押してください）';
+
+  rec.onerror = (e) => {
+    cleanupRecognition();
+    if (e.error === 'no-speech') {
+      statusEl.textContent = '音声が検出されませんでした。もう一度押して話してください';
+    } else if (e.error !== 'aborted') {
+      statusEl.textContent = '音声エラー(' + e.error + ')：もう一度押してください';
+    }
   };
-  recognition.onend = () => {
-    isRecording = false;
-    btn.classList.remove('recording');
-    statusEl.textContent = '✅ 追記しました。続ける場合は再度マイクを押してください';
+
+  rec.onend = () => {
+    const wasRecording = isRecording;
+    cleanupRecognition();
+    if (wasRecording) {
+      statusEl.textContent = '✅ 追記しました。続ける場合は再度マイクを押してください';
+    }
   };
-  recognition.start();
+
+  try {
+    rec.start();
+  } catch (err) {
+    cleanupRecognition();
+    statusEl.textContent = '起動再試行中... もう一度マイクを押してください';
+  }
 }
 
 // ==========================================
@@ -718,6 +759,8 @@ function renderDrafts() {
 
     const cat = prop.category || 'タスク';
     const summary = st === 'NG退避(手動待ち)' ? (d['生テキスト'] || '') : (prop.summary_text || d['生テキスト'] || '');
+    // デフォルト日付は空白（AIや事前入力で日付が明示された場合のみセット）
+    const initDate = prop.event_date ? String(prop.event_date).slice(0, 10) : '';
 
     return `
       <div class="card">
@@ -766,18 +809,20 @@ function renderDrafts() {
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
-          <div>
-            <label class="field-label">実施日（予定時）</label>
-            <input type="date" id="drf-date-${id}" value="${esc(prop.event_date || new Date().toISOString().split('T')[0])}">
+        <div style="margin-top:6px;">
+          <label class="field-label">締切日／実施日（任意・空白時はカレンダー登録なし）</label>
+          <div class="date-clear-row">
+            <input type="date" id="drf-date-${id}" value="${esc(initDate)}">
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('drf-date-${id}').value=''">✕ 日付削除</button>
           </div>
-          <div>
-            <label class="field-label">カレンダー（予定時）</label>
-            <select id="drf-cal-${id}">
-              <option value="私用" ${(prop.calendar_type||'私用')==='私用'?'selected':''}>私用</option>
-              <option value="公用" ${prop.calendar_type==='公用'?'selected':''}>公用（会社）</option>
-            </select>
-          </div>
+        </div>
+
+        <div style="margin-top:6px;">
+          <label class="field-label">カレンダー登録先（日付あり時）</label>
+          <select id="drf-cal-${id}">
+            <option value="私用" ${(prop.calendar_type||'私用')==='私用'?'selected':''}>私用カレンダー</option>
+            <option value="公用" ${prop.calendar_type==='公用'?'selected':''}>公用（会社カレンダー）</option>
+          </select>
         </div>
 
         <div class="card-actions" style="margin-top:12px;">
@@ -812,12 +857,18 @@ async function submitSupplement() {
 }
 
 async function confirmDraftItem(id, isAllDay, startTime, endTime, eventMemo) {
+  const cat = document.getElementById('drf-cat-' + id).value;
+  const evDate = document.getElementById('drf-date-' + id).value || '';
+  if (cat === '予定' && !evDate) {
+    showToast('「予定」として登録する場合は実施日を選択してください');
+    return;
+  }
   const finalData = {
-    category: document.getElementById('drf-cat-' + id).value,
+    category: cat,
     summary_text: document.getElementById('drf-text-' + id).value.trim(),
     target: document.getElementById('drf-target-' + id).value,
     priority: document.getElementById('drf-prio-' + id).value,
-    event_date: document.getElementById('drf-date-' + id).value,
+    event_date: evDate,
     calendar_type: document.getElementById('drf-cal-' + id).value,
     is_all_day: isAllDay,
     start_time: startTime,
@@ -829,7 +880,7 @@ async function confirmDraftItem(id, isAllDay, startTime, endTime, eventMemo) {
   try {
     await callApi('confirmDraft', { draftId: id, finalData });
     await loadDashboard();
-    showToast('✅ 確定登録しました（学習履歴にも記録）');
+    showToast('✅ 確定登録しました');
   } catch (e) { showToast('エラー: ' + e.message, 4000); }
 }
 
