@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="タスク管理v2">
 <link rel="manifest" href="manifest.json">
 <title>次世代タスク・課題管理 v2</title>
@@ -197,7 +197,7 @@
 <body>
 
 <header>
-  <h1>📋 タスク・課題管理 v2</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.6</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -1172,6 +1172,15 @@ function setMeetingFilter(meeting) {
     c.classList.toggle('active', c.dataset.meeting === meeting);
   });
   renderTasks();
+}
+
+function forceReloadApp() {
+  showToast('最新画面へ強制更新中...');
+  const currentHash = window.location.hash || '';
+  const baseUrl = window.location.pathname;
+  setTimeout(() => {
+    window.location.replace(baseUrl + '?v=' + Date.now() + currentHash);
+  }, 300);
 }
 
 function openSettingsModal() {
