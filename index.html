@@ -640,131 +640,112 @@ async function executeAiSend() {
 }
 
 // ==========================================
-// 独自マイクボタン（2回目以降aborted完全対策・自動リトライ＋セッション強制解放版）
+// 独自マイクボタン（iOS Safari 同期ジェスチャー準拠・単一インスタンス再利用版）
 // ==========================================
 let recognition = null;
 let isRecording = false;
-let isStarting = false;
+let voiceBaseText = '';
+let voiceGotResult = false;
+let activeTargetEl = null;
+let activeBtnEl = null;
+let activeStatusEl = null;
+
+function initSpeechRecognition() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return null;
+  if (recognition) return recognition;
+
+  const rec = new SpeechRec();
+  rec.lang = 'ja-JP';
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+
+  rec.onstart = () => {
+    isRecording = true;
+    if (activeBtnEl) activeBtnEl.classList.add('recording');
+    if (activeStatusEl) activeStatusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
+  };
+
+  rec.onresult = (event) => {
+    let sessionTranscript = '';
+    for (let i = 0; i < event.results.length; i++) {
+      sessionTranscript += event.results[i][0].transcript;
+    }
+    const clean = sessionTranscript.trim();
+    if (clean && activeTargetEl) {
+      voiceGotResult = true;
+      activeTargetEl.value = voiceBaseText ? (voiceBaseText + ' ' + clean) : clean;
+    }
+  };
+
+  rec.onerror = (e) => {
+    isRecording = false;
+    if (activeBtnEl) activeBtnEl.classList.remove('recording');
+    if (!activeStatusEl) return;
+
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      activeStatusEl.textContent = '⚠️ マイク許可が必要です（下の枠をタップしキーボード右下の🎤でも入力できます）';
+    } else if (e.error === 'no-speech') {
+      activeStatusEl.textContent = '音声が検出されませんでした。もう一度押して話してください';
+    } else if (e.error === 'aborted') {
+      activeStatusEl.textContent = '⚠️ OS側でマイクが中断されました（通常のSafariで開くか、下の枠をタップしキーボード右下の🎤でも連続追記できます）';
+    } else {
+      activeStatusEl.textContent = '音声エラー(' + e.error + ')：もう一度押してください';
+    }
+  };
+
+  rec.onend = () => {
+    isRecording = false;
+    if (activeBtnEl) activeBtnEl.classList.remove('recording');
+    if (activeStatusEl) {
+      if (voiceGotResult) {
+        activeStatusEl.textContent = '✅ 追記しました。続ける場合は再度マイクを押してください';
+      } else if (activeStatusEl.textContent.includes('聞き取り中')) {
+        activeStatusEl.textContent = '認識できませんでした。もう一度押して話してください';
+      }
+    }
+  };
+
+  recognition = rec;
+  return rec;
+}
 
 function toggleVoiceInput(targetInputId, btnId, statusId) {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) {
+  const rec = initSpeechRecognition();
+  if (!rec) {
     showToast('このブラウザは音声認識に未対応です', 3500);
     return;
   }
-
-  // 二重タップ連打による自己aborted防止
-  if (isStarting) return;
 
   const btn = document.getElementById(btnId);
   const statusEl = document.getElementById(statusId);
   const targetEl = document.getElementById(targetInputId);
 
   // 録音中に再度押された場合は停止
-  if (isRecording && recognition) {
-    try { recognition.stop(); } catch (e) {}
+  if (isRecording) {
+    try { rec.stop(); } catch (e) {}
     return;
   }
 
-  // iOS対策1：テキストエリア等にフォーカスが残っているとキーボード側と競合してabortedになるため解除
-  if (document.activeElement && typeof document.activeElement.blur === 'function') {
-    document.activeElement.blur();
-  }
+  activeTargetEl = targetEl;
+  activeBtnEl = btn;
+  activeStatusEl = statusEl;
+  voiceBaseText = targetEl.value.trim();
+  voiceGotResult = false;
 
-  // iOS対策2：前回の残存インスタンスがあれば先にabortしてOSのマイク占有を解放
-  if (recognition) {
-    try { recognition.abort(); } catch (e) {}
+  // iOS Safariのセキュリティ制限回避のため、setTimeoutを使わずタップイベント内で同期的にstart()を呼ぶ
+  try {
+    rec.start();
+  } catch (err) {
     recognition = null;
-  }
-
-  const baseText = targetEl.value.trim();
-  let gotResult = false;
-  let retried = false;
-
-  const startSession = () => {
-    isStarting = true;
-    const rec = new SpeechRec();
-    rec.lang = 'ja-JP';
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
-    recognition = rec;
-
-    rec.onstart = () => {
-      isStarting = false;
-      isRecording = true;
-      btn.classList.add('recording');
-      statusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
-    };
-
-    rec.onresult = (event) => {
-      let sessionTranscript = '';
-      for (let i = 0; i < event.results.length; i++) {
-        sessionTranscript += event.results[i][0].transcript;
-      }
-      const clean = sessionTranscript.trim();
-      if (clean) {
-        gotResult = true;
-        targetEl.value = baseText ? (baseText + ' ' + clean) : clean;
-      }
-    };
-
-    rec.onerror = (e) => {
-      isStarting = false;
-      isRecording = false;
-      btn.classList.remove('recording');
-
-      // iOS Safari特有の「2回目起動直後のaborted」は250ms後に1回だけ自動リトライして吸収
-      if (e.error === 'aborted' && !gotResult && !retried) {
-        retried = true;
-        statusEl.textContent = '🎤 マイク準備中...';
-        try { rec.abort(); } catch (err) {}
-        recognition = null;
-        setTimeout(() => { startSession(); }, 250);
-        return;
-      }
-
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        statusEl.textContent = '⚠️ マイク許可が必要です（Safari設定またはキーボードの🎤をご使用ください）';
-      } else if (e.error === 'no-speech') {
-        statusEl.textContent = '音声が検出されませんでした。もう一度押して話してください';
-      } else if (e.error !== 'aborted') {
-        statusEl.textContent = '音声エラー(' + e.error + ')：もう一度押してください';
-      }
-    };
-
-    rec.onend = () => {
-      isStarting = false;
-      isRecording = false;
-      btn.classList.remove('recording');
-      // iOS Safariで1回目終了後にネイティブマイクセッションを確実に解放させる
-      try { rec.abort(); } catch (e) {}
-      recognition = null;
-
-      if (gotResult) {
-        statusEl.textContent = '✅ 追記しました。続ける場合は再度マイクを押してください';
-      } else if (statusEl.textContent.includes('聞き取り中')) {
-        statusEl.textContent = '認識できませんでした。もう一度押して話してください';
-      }
-    };
-
+    const freshRec = initSpeechRecognition();
     try {
-      rec.start();
-    } catch (err) {
-      isStarting = false;
-      isRecording = false;
-      btn.classList.remove('recording');
-      if (!retried) {
-        retried = true;
-        setTimeout(() => { startSession(); }, 250);
-      } else {
-        statusEl.textContent = '起動エラー：もう一度マイクボタンを押してください';
-      }
+      freshRec.start();
+    } catch (err2) {
+      statusEl.textContent = 'もう一度マイクボタンを押してください';
     }
-  };
-
-  // 前回セッション解放の余白を持たせるため120ms後に起動
-  setTimeout(startSession, 120);
+  }
 }
 
 // ==========================================
