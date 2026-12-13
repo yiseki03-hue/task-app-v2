@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="タスク管理v2">
@@ -27,17 +27,18 @@
     --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { height: 100%; background: #fff; }
   body {
-    margin: 0; padding: 0;
+    margin: 0; padding: 0; min-height: 100%;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
     background: var(--bg); color: var(--text);
-    padding-top: calc(56px + var(--safe-top));
-    padding-bottom: calc(72px + var(--safe-bottom));
+    padding-top: 56px;
+    padding-bottom: 72px;
   }
   header {
     position: fixed; top: 0; left: 0; right: 0;
-    height: calc(56px + var(--safe-top));
-    padding: var(--safe-top) 16px 0 16px;
+    height: 56px;
+    padding: 0 16px;
     background: var(--primary); color: #fff;
     display: flex; align-items: center; justify-content: space-between;
     z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
@@ -144,7 +145,7 @@
 
   nav.bottom-nav {
     position: fixed; bottom: 0; left: 0; right: 0;
-    height: calc(62px + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
+    height: 62px;
     background: #fff; border-top: 1px solid var(--border);
     display: flex; z-index: 100;
   }
@@ -197,7 +198,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.6</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.7</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -770,31 +771,56 @@ async function executeAiSend() {
 }
 
 // ==========================================
-// 独自マイクボタン（iOS Safari 同期ジェスチャー準拠・単一インスタンス再利用版）
+// 独自マイクボタン（新規インスタンス同期起動 ＋ iOS 2回目以降OS制限時の自動キーボード誘導）
 // ==========================================
 let recognition = null;
 let isRecording = false;
-let voiceBaseText = '';
-let voiceGotResult = false;
-let activeTargetEl = null;
-let activeBtnEl = null;
-let activeStatusEl = null;
 
-function initSpeechRecognition() {
+function focusTextEnd(el) {
+  if (!el) return;
+  const cur = el.value.trim();
+  if (cur && !el.value.endsWith(' ')) {
+    el.value = cur + ' ';
+  }
+  el.focus();
+  const len = el.value.length;
+  try { el.setSelectionRange(len, len); } catch (e) {}
+}
+
+function toggleVoiceInput(targetInputId, btnId, statusId) {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) return null;
-  if (recognition) return recognition;
+  const btn = document.getElementById(btnId);
+  const statusEl = document.getElementById(statusId);
+  const targetEl = document.getElementById(targetInputId);
+
+  if (!SpeechRec) {
+    statusEl.textContent = '下の入力欄をタップし、キーボードの 🎤 で音声入力してください';
+    focusTextEnd(targetEl);
+    return;
+  }
+
+  // 録音中に再度押された場合は停止
+  if (isRecording && recognition) {
+    try { recognition.stop(); } catch (e) {}
+    return;
+  }
+
+  // 前回のインスタンスは再利用せず破棄し、毎回新しいインスタンスをタップイベント内で同期生成する
+  recognition = null;
+  const baseText = targetEl.value.trim();
+  let gotResult = false;
 
   const rec = new SpeechRec();
   rec.lang = 'ja-JP';
   rec.interimResults = true;
   rec.continuous = false;
   rec.maxAlternatives = 1;
+  recognition = rec;
 
   rec.onstart = () => {
     isRecording = true;
-    if (activeBtnEl) activeBtnEl.classList.add('recording');
-    if (activeStatusEl) activeStatusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
+    btn.classList.add('recording');
+    statusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
   };
 
   rec.onresult = (event) => {
@@ -803,78 +829,47 @@ function initSpeechRecognition() {
       sessionTranscript += event.results[i][0].transcript;
     }
     const clean = sessionTranscript.trim();
-    if (clean && activeTargetEl) {
-      voiceGotResult = true;
-      activeTargetEl.value = voiceBaseText ? (voiceBaseText + ' ' + clean) : clean;
+    if (clean) {
+      gotResult = true;
+      targetEl.value = baseText ? (baseText + ' ' + clean) : clean;
     }
   };
 
   rec.onerror = (e) => {
     isRecording = false;
-    if (activeBtnEl) activeBtnEl.classList.remove('recording');
-    if (!activeStatusEl) return;
+    btn.classList.remove('recording');
+    recognition = null;
 
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      activeStatusEl.textContent = '⚠️ マイク許可が必要です（下の枠をタップしキーボード右下の🎤でも入力できます）';
-    } else if (e.error === 'no-speech') {
-      activeStatusEl.textContent = '音声が検出されませんでした。もう一度押して話してください';
-    } else if (e.error === 'aborted') {
-      activeStatusEl.textContent = '⚠️ OS側でマイクが中断されました（通常のSafariで開くか、下の枠をタップしキーボード右下の🎤でも連続追記できます）';
+    if (e.error === 'no-speech') {
+      statusEl.textContent = '音声が検出されませんでした。もう一度押すか下の欄のキーボード 🎤 で入力できます';
+    } else if (e.error === 'aborted' || e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      // iOS PWAではOSのセキュリティ仕様により2回目以降のWeb音声認識がブロックされるため、即座に入力欄末尾へカーソルを移動
+      statusEl.innerHTML = 'ℹ️ iPhoneのOS仕様により2回目以降はWebマイクが制限されます。<br><strong>下の入力欄を開いたので、キーボード右下の 🎤 で続けて追記してください。</strong>';
+      focusTextEnd(targetEl);
     } else {
-      activeStatusEl.textContent = '音声エラー(' + e.error + ')：もう一度押してください';
+      statusEl.textContent = '音声エラー(' + e.error + ')：下の欄のキーボード 🎤 でも連続追記できます';
     }
   };
 
   rec.onend = () => {
     isRecording = false;
-    if (activeBtnEl) activeBtnEl.classList.remove('recording');
-    if (activeStatusEl) {
-      if (voiceGotResult) {
-        activeStatusEl.textContent = '✅ 追記しました。続ける場合は再度マイクを押してください';
-      } else if (activeStatusEl.textContent.includes('聞き取り中')) {
-        activeStatusEl.textContent = '認識できませんでした。もう一度押して話してください';
-      }
+    btn.classList.remove('recording');
+    recognition = null;
+    if (gotResult) {
+      statusEl.textContent = '✅ 追記しました。続ける場合は再度マイク（または下の欄のキーボード 🎤）を押してください';
+    } else if (statusEl.textContent.includes('聞き取り中')) {
+      statusEl.textContent = '認識できませんでした。もう一度押して話してください';
     }
   };
 
-  recognition = rec;
-  return rec;
-}
-
-function toggleVoiceInput(targetInputId, btnId, statusId) {
-  const rec = initSpeechRecognition();
-  if (!rec) {
-    showToast('このブラウザは音声認識に未対応です', 3500);
-    return;
-  }
-
-  const btn = document.getElementById(btnId);
-  const statusEl = document.getElementById(statusId);
-  const targetEl = document.getElementById(targetInputId);
-
-  // 録音中に再度押された場合は停止
-  if (isRecording) {
-    try { rec.stop(); } catch (e) {}
-    return;
-  }
-
-  activeTargetEl = targetEl;
-  activeBtnEl = btn;
-  activeStatusEl = statusEl;
-  voiceBaseText = targetEl.value.trim();
-  voiceGotResult = false;
-
-  // iOS Safariのセキュリティ制限回避のため、setTimeoutを使わずタップイベント内で同期的にstart()を呼ぶ
   try {
     rec.start();
   } catch (err) {
+    isRecording = false;
+    btn.classList.remove('recording');
     recognition = null;
-    const freshRec = initSpeechRecognition();
-    try {
-      freshRec.start();
-    } catch (err2) {
-      statusEl.textContent = 'もう一度マイクボタンを押してください';
-    }
+    statusEl.innerHTML = 'ℹ️ <strong>下の入力欄のキーボード右下の 🎤 で続けて追記してください。</strong>';
+    focusTextEnd(targetEl);
   }
 }
 
