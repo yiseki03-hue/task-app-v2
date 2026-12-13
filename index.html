@@ -419,7 +419,9 @@
 <div class="modal-backdrop" id="modal-settings">
   <div class="modal">
     <h3>⚙️ GAS API 接続設定</h3>
-    <p style="font-size:12px; color:var(--muted); margin-top:0;">設定はこの端末のブラウザ内にのみ安全に保存されます。</p>
+    <div class="guide-note" style="margin-bottom:10px;">
+      💡 保存すると端末ストレージ＋URL末尾（#cfg）に自動記憶されます。<strong>保存後にSafariの「共有＞ホーム画面に追加」を行う</strong>と、次回から設定なしで直接起動します（古いアイコンがある場合は削除して再追加してください）。
+    </div>
     <label class="field-label">GAS ウェブアプリURL</label>
     <input type="url" id="set-api-url" placeholder="https://script.google.com/macros/s/.../exec">
     <label class="field-label">認証トークン（API_AUTH_TOKEN）</label>
@@ -435,11 +437,11 @@
 
 <script>
 // ==========================================
-// 状態管理
+// 状態管理・設定の多重永続化（URLハッシュ / localStorage / Cookie / IndexedDB）
 // ==========================================
 const state = {
-  apiUrl: localStorage.getItem('task_v2_api_url') || '',
-  apiToken: localStorage.getItem('task_v2_api_token') || '',
+  apiUrl: '',
+  apiToken: '',
   meetingFilter: '全て',
   inputMode: '手動',
   hints: { category: '', target: '', priority: 'TODO' },
@@ -451,9 +453,134 @@ const state = {
   promoteIdeaId: ''
 };
 
-window.addEventListener('DOMContentLoaded', () => {
+function encodeConfigHash(url, token) {
+  const json = JSON.stringify({ u: url, t: token });
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeConfigHash(hashStr) {
+  try {
+    const m = String(hashStr || '').match(/cfg=([A-Za-z0-9\-_]+)/);
+    if (!m) return null;
+    let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const obj = JSON.parse(new TextDecoder().decode(bytes));
+    if (obj && obj.u && obj.t) return { url: obj.u, token: obj.t };
+  } catch (e) {}
+  return null;
+}
+
+function saveToCookie(url, token) {
+  try {
+    const val = encodeConfigHash(url, token);
+    document.cookie = `task_v2_cfg=${val}; max-age=315360000; path=/; SameSite=Lax`;
+  } catch (e) {}
+}
+
+function loadFromCookie() {
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)task_v2_cfg=([^;]+)/);
+    if (m) return decodeConfigHash('cfg=' + m[1]);
+  } catch (e) {}
+  return null;
+}
+
+function saveToIndexedDB(url, token) {
+  return new Promise(resolve => {
+    try {
+      const req = indexedDB.open('TaskAppV2ConfigDB', 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('settings')) {
+          req.result.createObjectStore('settings');
+        }
+      };
+      req.onsuccess = () => {
+        try {
+          const tx = req.result.transaction('settings', 'readwrite');
+          tx.objectStore('settings').put({ url, token }, 'auth');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) { resolve(); }
+      };
+      req.onerror = () => resolve();
+    } catch (e) { resolve(); }
+  });
+}
+
+function loadFromIndexedDB() {
+  return new Promise(resolve => {
+    try {
+      const req = indexedDB.open('TaskAppV2ConfigDB', 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('settings')) {
+          req.result.createObjectStore('settings');
+        }
+      };
+      req.onsuccess = () => {
+        try {
+          const tx = req.result.transaction('settings', 'readonly');
+          const getReq = tx.objectStore('settings').get('auth');
+          getReq.onsuccess = () => resolve(getReq.result || null);
+          getReq.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      };
+      req.onerror = () => resolve(null);
+    } catch (e) { resolve(null); }
+  });
+}
+
+async function persistConfig(url, token) {
+  if (!url || !token) return;
+  state.apiUrl = url;
+  state.apiToken = token;
+  try { localStorage.setItem('task_v2_api_url', url); } catch (e) {}
+  try { localStorage.setItem('task_v2_api_token', token); } catch (e) {}
+  saveToCookie(url, token);
+  await saveToIndexedDB(url, token);
+  try {
+    const hash = '#cfg=' + encodeConfigHash(url, token);
+    if (window.location.hash !== hash) {
+      history.replaceState(null, '', hash);
+    }
+  } catch (e) {}
+  if (navigator.storage && navigator.storage.persist) {
+    try { await navigator.storage.persist(); } catch (e) {}
+  }
+}
+
+async function restoreConfig() {
+  // 1. URLハッシュ（PWAホーム画面アイコン起動時に最も確実）
+  let cfg = decodeConfigHash(window.location.hash);
+  // 2. localStorage
+  if (!cfg) {
+    try {
+      const u = localStorage.getItem('task_v2_api_url');
+      const t = localStorage.getItem('task_v2_api_token');
+      if (u && t) cfg = { url: u, token: t };
+    } catch (e) {}
+  }
+  // 3. Cookie
+  if (!cfg) cfg = loadFromCookie();
+  // 4. IndexedDB
+  if (!cfg) cfg = await loadFromIndexedDB();
+
+  if (cfg && cfg.url && cfg.token) {
+    await persistConfig(cfg.url, cfg.token);
+    return true;
+  }
+  return false;
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('ev-date').value = new Date().toISOString().split('T')[0];
-  if (!state.apiUrl || !state.apiToken) {
+  const ok = await restoreConfig();
+  if (!ok) {
     openSettingsModal();
   } else {
     loadDashboard();
@@ -1050,11 +1177,14 @@ function openSettingsModal() {
   openModal('modal-settings');
 }
 
-function saveSettings() {
-  state.apiUrl = document.getElementById('set-api-url').value.trim();
-  state.apiToken = document.getElementById('set-api-token').value.trim();
-  localStorage.setItem('task_v2_api_url', state.apiUrl);
-  localStorage.setItem('task_v2_api_token', state.apiToken);
+async function saveSettings() {
+  const url = document.getElementById('set-api-url').value.trim();
+  const token = document.getElementById('set-api-token').value.trim();
+  if (!url || !token) {
+    showToast('URLと認証トークンの両方を入力してください');
+    return;
+  }
+  await persistConfig(url, token);
   closeModal('modal-settings');
   loadDashboard();
 }
