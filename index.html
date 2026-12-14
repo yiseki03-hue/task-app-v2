@@ -235,7 +235,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.12</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.13</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -263,14 +263,14 @@
   <section id="tab-input" class="tab-panel">
     <div class="card">
       <div class="seg-group">
-        <button class="seg-btn active" id="mode-btn-手動" onclick="setInputMode('手動')">⌨️ テキスト（標準音声可）</button>
+        <button class="seg-btn active" id="mode-btn-手動" onclick="setInputMode('手動')">⌨️ テキスト</button>
         <button class="seg-btn" id="mode-btn-写真" onclick="setInputMode('写真')">📷 写真</button>
       </div>
 
       <!-- テキスト入力モード（キーボード入力 ＋ 端末標準の音声入力対応） -->
       <div id="input-mode-手動">
-        <label class="field-label">内容・キーワード（端末の音声入力：iPhoneキーボード🎤 / Win+H も可）</label>
-        <textarea id="manual-text" placeholder="例：EG部長 予算案の件を確認する&#10;※キーボードのマイクボタンでそのまま音声入力・追記できます"></textarea>
+        <label class="field-label">内容・キーワード</label>
+        <textarea id="manual-text" placeholder="例：EG部長 予算案の件を確認する"></textarea>
       </div>
 
       <!-- 写真モード -->
