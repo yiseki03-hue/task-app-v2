@@ -171,15 +171,6 @@
   }
   .opt-btn.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  .mic-box { text-align: center; padding: 14px 8px; background: #F8FAFC; border-radius: 12px; border: 1px dashed var(--border); margin-bottom: 10px; }
-  .mic-btn {
-    width: 68px; height: 68px; border-radius: 50%; border: none;
-    background: var(--accent); color: #fff; font-size: 26px; cursor: pointer;
-    box-shadow: 0 4px 12px rgba(43,108,176,0.35); transition: transform 0.15s;
-  }
-  .mic-btn.recording { background: var(--danger); animation: pulse 1.2s infinite; }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.5); } 70% { box-shadow: 0 0 0 16px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
-
   .photo-preview-wrap { position: relative; text-align: center; margin-top: 8px; }
   .photo-preview-wrap img { max-width: 100%; max-height: 220px; border-radius: 8px; border: 1px solid var(--border); }
   .guide-note { font-size: 12px; color: var(--accent); background: #EFF6FF; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; }
@@ -244,7 +235,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.11</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.12</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -272,15 +263,14 @@
   <section id="tab-input" class="tab-panel">
     <div class="card">
       <div class="seg-group">
-        <button class="seg-btn active" id="mode-btn-手動" onclick="setInputMode('手動')">⌨️ 手動</button>
+        <button class="seg-btn active" id="mode-btn-手動" onclick="setInputMode('手動')">⌨️ テキスト（標準音声可）</button>
         <button class="seg-btn" id="mode-btn-写真" onclick="setInputMode('写真')">📷 写真</button>
-        <button class="seg-btn" id="mode-btn-音声" onclick="setInputMode('音声')">🎤 音声</button>
       </div>
 
-      <!-- 手動モード -->
+      <!-- テキスト入力モード（キーボード入力 ＋ 端末標準の音声入力対応） -->
       <div id="input-mode-手動">
-        <label class="field-label">内容・キーワード（基本はそのまま登録／AI短文化も可）</label>
-        <textarea id="manual-text" placeholder="例：EG部長 予算案の件を確認する"></textarea>
+        <label class="field-label">内容・キーワード（端末の音声入力：iPhoneキーボード🎤 / Win+H も可）</label>
+        <textarea id="manual-text" placeholder="例：EG部長 予算案の件を確認する&#10;※キーボードのマイクボタンでそのまま音声入力・追記できます"></textarea>
       </div>
 
       <!-- 写真モード -->
@@ -302,22 +292,6 @@
         </div>
         <label class="field-label">タイトル／補足メモ（AIなし即時登録時は必須）</label>
         <input type="text" id="photo-memo" placeholder="例：指示書の件を事推MTGで共有">
-      </div>
-
-      <!-- 音声モード -->
-      <div id="input-mode-音声" style="display:none;">
-        <div class="mic-box">
-          <button type="button" class="mic-btn" id="main-mic-btn" onclick="toggleVoiceInput('voice-text', 'main-mic-btn', 'mic-status')">🎤</button>
-          <div id="mic-status" style="margin-top:8px; font-size:13px; color:var(--muted);">マイクを押して発話（もう一度押すと停止・確定します）</div>
-        </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 0 4px;">
-          <label class="field-label" style="margin:0;">認識テキスト（細切れ追記・手動修正可）</label>
-          <button type="button" class="btn btn-outline btn-sm" onclick="focusKeyboardMic('voice-text')">⌨️ キーボード🎤で追記</button>
-        </div>
-        <textarea id="voice-text" placeholder="マイクボタンを押して話すか、キーボードの🎤で連続追記してください..."></textarea>
-        <div style="text-align:right; margin-top:4px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('voice-text').value=''">クリア</button>
-        </div>
       </div>
 
       <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
@@ -465,15 +439,11 @@
   </div>
 </div>
 
-<!-- モーダル2：不足情報の音声補完 -->
+<!-- モーダル2：不足情報の追加入力 -->
 <div class="modal-backdrop" id="modal-supplement">
   <div class="modal">
     <h3 id="supp-title">不足情報の追加</h3>
-    <div class="mic-box">
-      <button type="button" class="mic-btn" id="supp-mic-btn" onclick="toggleVoiceInput('supp-text', 'supp-mic-btn', 'supp-mic-status')">🎤</button>
-      <div id="supp-mic-status" style="margin-top:8px; font-size:12px; color:var(--muted);">ボタンを押してこの項目だけ発話</div>
-    </div>
-    <input type="text" id="supp-text" placeholder="音声またはテキストで入力">
+    <input type="text" id="supp-text" placeholder="キーボードの音声入力（🎤 / Win+H）または文字で入力">
     <div style="display:flex; gap:8px; margin-top:12px;">
       <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-supplement')">キャンセル</button>
       <button class="btn btn-accent" style="flex:1;" onclick="submitSupplement()">反映する</button>
@@ -1033,7 +1003,7 @@ async function saveEditedTask() {
 // ==========================================
 function setInputMode(mode) {
   state.inputMode = mode;
-  ['手動', '写真', '音声'].forEach(m => {
+  ['手動', '写真'].forEach(m => {
     document.getElementById('mode-btn-' + m).classList.toggle('active', m === mode);
     document.getElementById('input-mode-' + m).style.display = (m === mode) ? 'block' : 'none';
   });
@@ -1113,7 +1083,6 @@ function resetInputForm() {
   document.getElementById('manual-text').value = '';
   document.getElementById('manual-date').value = '';
   clearInputTimes();
-  document.getElementById('voice-text').value = '';
   document.getElementById('photo-memo').value = '';
   clearPhotoSelection();
   onInputDateChange();
@@ -1121,7 +1090,6 @@ function resetInputForm() {
 
 function getCurrentInputText() {
   if (state.inputMode === '手動') return document.getElementById('manual-text').value.trim();
-  if (state.inputMode === '音声') return document.getElementById('voice-text').value.trim();
   return document.getElementById('photo-memo').value.trim();
 }
 
@@ -1259,135 +1227,6 @@ async function executeAiSend() {
 }
 
 // ==========================================
-// 音声入力エンジン（単一インスタンス再利用 ＋ continuous=false ＋ 2回目無音時自動キーボード誘導）
-// ==========================================
-let sharedRecognition = null;
-let isVoiceListening = false;
-let voiceSessionCtx = {
-  targetEl: null,
-  btnEl: null,
-  statusEl: null,
-  baseText: '',
-  gotText: false
-};
-
-function focusKeyboardMic(targetInputId) {
-  const el = document.getElementById(targetInputId);
-  if (!el) return;
-  const cur = el.value.trim();
-  if (cur && !el.value.endsWith(' ')) {
-    el.value = cur + ' ';
-  }
-  el.focus();
-  const len = el.value.length;
-  try { el.setSelectionRange(len, len); } catch (e) {}
-}
-
-function getSharedSpeechRecognition() {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) return null;
-  if (sharedRecognition) return sharedRecognition;
-
-  // iOS WebKitでは2個目以降のインスタンス生成時にマイク入力がルーティングされず無音になるため、1つを永久再利用する
-  const rec = new SpeechRec();
-  rec.lang = 'ja-JP';
-  rec.interimResults = true;
-  rec.continuous = false; // iOS Safari正式対応モード
-  rec.maxAlternatives = 1;
-
-  rec.onstart = () => {
-    isVoiceListening = true;
-    if (voiceSessionCtx.btnEl) voiceSessionCtx.btnEl.classList.add('recording');
-    if (voiceSessionCtx.statusEl) {
-      voiceSessionCtx.statusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
-    }
-  };
-
-  rec.onresult = (event) => {
-    let transcript = '';
-    for (let i = 0; i < event.results.length; i++) {
-      transcript += event.results[i][0].transcript;
-    }
-    const clean = transcript.trim();
-    if (clean && voiceSessionCtx.targetEl) {
-      voiceSessionCtx.gotText = true;
-      const base = voiceSessionCtx.baseText;
-      voiceSessionCtx.targetEl.value = base ? (base + ' ' + clean) : clean;
-    }
-  };
-
-  rec.onerror = (e) => {
-    isVoiceListening = false;
-    if (voiceSessionCtx.btnEl) voiceSessionCtx.btnEl.classList.remove('recording');
-    if (!voiceSessionCtx.statusEl) return;
-
-    if (e.error === 'no-speech') {
-      voiceSessionCtx.statusEl.textContent = '音声が検出されませんでした。もう一度押すか「キーボード🎤で追記」をお使いください';
-    } else if (e.error === 'aborted' || e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      voiceSessionCtx.statusEl.innerHTML = 'ℹ️ ブラウザのマイク制限が働いたため入力欄を開きました。<br><strong>キーボード右下の 🎤 で続けて追記してください。</strong>';
-      if (voiceSessionCtx.targetEl) focusKeyboardMic(voiceSessionCtx.targetEl.id);
-    } else {
-      voiceSessionCtx.statusEl.textContent = '音声エラー(' + e.error + ')：「キーボード🎤で追記」も利用できます';
-    }
-  };
-
-  rec.onend = () => {
-    const wasListening = isVoiceListening;
-    isVoiceListening = false;
-    if (voiceSessionCtx.btnEl) voiceSessionCtx.btnEl.classList.remove('recording');
-    if (!voiceSessionCtx.statusEl) return;
-
-    if (voiceSessionCtx.gotText) {
-      voiceSessionCtx.statusEl.textContent = '✅ 追記しました。続ける場合は再度マイク（またはキーボード🎤）を押してください';
-    } else if (wasListening) {
-      // iOS PWA等でonstart後に無音でonendとなった場合は、即座にキーボードマイクへ引き継ぐ
-      voiceSessionCtx.statusEl.innerHTML = 'ℹ️ 連続音声はキーボード側のマイクが安定します。<br><strong>下の入力欄を開いたので、キーボード右下の 🎤 で追記してください。</strong>';
-      if (voiceSessionCtx.targetEl) focusKeyboardMic(voiceSessionCtx.targetEl.id);
-    }
-  };
-
-  sharedRecognition = rec;
-  return rec;
-}
-
-function toggleVoiceInput(targetInputId, btnId, statusId) {
-  const btn = document.getElementById(btnId);
-  const statusEl = document.getElementById(statusId);
-  const targetEl = document.getElementById(targetInputId);
-  const rec = getSharedSpeechRecognition();
-
-  if (!rec) {
-    statusEl.textContent = '下の入力欄を開いたので、キーボードの 🎤 で入力してください';
-    focusKeyboardMic(targetInputId);
-    return;
-  }
-
-  // 聞き取り中に再度押された場合は停止
-  if (isVoiceListening) {
-    try { rec.stop(); } catch (e) {}
-    return;
-  }
-
-  voiceSessionCtx = {
-    targetEl,
-    btnEl: btn,
-    statusEl,
-    baseText: targetEl.value.trim(),
-    gotText: false
-  };
-
-  // タップイベント内で同期的にstart()を呼び出す
-  try {
-    rec.start();
-  } catch (err) {
-    isVoiceListening = false;
-    btn.classList.remove('recording');
-    statusEl.innerHTML = 'ℹ️ <strong>下の入力欄を開いたので、キーボード右下の 🎤 で続けて追記してください。</strong>';
-    focusKeyboardMic(targetInputId);
-  }
-}
-
-// ==========================================
 // 確認待ちドラフト描画・補完・OK/NG処理
 // ==========================================
 function renderDrafts() {
@@ -1455,9 +1294,9 @@ function renderDrafts() {
 
         ${missing.length > 0 ? `
           <div class="missing-box">
-            <div class="missing-title">⚠️ 不足情報があります（クリックして音声で追加）</div>
+            <div class="missing-title">⚠️ 不足情報があります（クリックして追加入力）</div>
             <div class="option-grid">
-              ${missing.map(m => `<button class="btn btn-outline btn-sm" onclick="openSupplementModal('${id}', '${esc(m)}')">🎤 ＋ ${esc(m)}</button>`).join('')}
+              ${missing.map(m => `<button class="btn btn-outline btn-sm" onclick="openSupplementModal('${id}', '${esc(m)}')">＋ ${esc(m)}</button>`).join('')}
             </div>
           </div>` : ''}
 
@@ -1546,9 +1385,11 @@ function clearDraftDate(id) {
 
 function openSupplementModal(draftId, fieldName) {
   state.supplementCtx = { draftId, fieldName };
-  document.getElementById('supp-title').textContent = `🎤 「${fieldName}」を追加`;
-  document.getElementById('supp-text').value = '';
+  document.getElementById('supp-title').textContent = `「${fieldName}」を追加`;
+  const inputEl = document.getElementById('supp-text');
+  inputEl.value = '';
   openModal('modal-supplement');
+  setTimeout(() => inputEl.focus(), 80);
 }
 
 async function submitSupplement() {
