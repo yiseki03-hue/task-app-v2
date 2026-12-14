@@ -260,7 +260,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.17</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.18</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -366,6 +366,13 @@
           <button type="button" class="opt-btn" data-val="私用" onclick="selectOpt('hint-cal-type', this, '私用')">私用カレンダー</button>
           <button type="button" class="opt-btn" data-val="公用" onclick="selectOpt('hint-cal-type', this, '公用')">公用（会社カレンダー）</button>
         </div>
+        <div id="input-vis-wrap" style="display:none; margin-top:6px;">
+          <label class="field-label">公用カレンダー公開設定</label>
+          <div class="option-grid" id="hint-cal-vis">
+            <button type="button" class="opt-btn selected" data-val="public" onclick="selectOpt('hint-cal-vis', this, 'public')">🌐 公開</button>
+            <button type="button" class="opt-btn" data-val="private" onclick="selectOpt('hint-cal-vis', this, 'private')">🔒 非公開</button>
+          </div>
+        </div>
       </div>
 
       <div class="action-stack">
@@ -417,6 +424,13 @@
           <button type="button" class="opt-btn selected" data-val="" onclick="selectOpt('ev-cal-type', this, '')">登録しない</button>
           <button type="button" class="opt-btn" data-val="私用" onclick="selectOpt('ev-cal-type', this, '私用')">私用カレンダー</button>
           <button type="button" class="opt-btn" data-val="公用" onclick="selectOpt('ev-cal-type', this, '公用')">公用（会社カレンダー）</button>
+        </div>
+        <div id="ev-vis-wrap" style="display:none; margin-top:6px;">
+          <label class="field-label">公用カレンダー公開設定</label>
+          <div class="option-grid" id="ev-cal-vis">
+            <button type="button" class="opt-btn selected" data-val="public" onclick="selectOpt('ev-cal-vis', this, 'public')">🌐 公開</button>
+            <button type="button" class="opt-btn" data-val="private" onclick="selectOpt('ev-cal-vis', this, 'private')">🔒 非公開</button>
+          </div>
         </div>
       </div>
       <label class="field-label">詳細メモ（任意）</label>
@@ -563,11 +577,18 @@
 
     <div id="edit-cal-wrap" style="display:none; margin-top:6px;">
       <label class="field-label">カレンダー登録（デフォルト：登録しない）</label>
-      <select id="edit-task-cal">
+      <select id="edit-task-cal" onchange="onEditCalChange()">
         <option value="" selected>登録しない</option>
         <option value="私用">私用カレンダー</option>
         <option value="公用">公用（会社カレンダー）</option>
       </select>
+      <div id="edit-vis-wrap" style="display:none; margin-top:6px;">
+        <label class="field-label">公用カレンダー公開設定</label>
+        <select id="edit-task-vis">
+          <option value="public" selected>🌐 公開</option>
+          <option value="private">🔒 非公開</option>
+        </select>
+      </div>
     </div>
 
     <div id="edit-task-img-wrap" style="margin-top:8px; display:none;">
@@ -592,8 +613,9 @@ const state = {
   apiToken: '',
   meetingFilter: '全て',
   inputMode: '手動',
-  hints: { category: 'タスク', target: '自己', priority: 'TODO', calendar_type: '' },
+  hints: { category: 'タスク', target: '自己', priority: 'TODO', calendar_type: '', calendar_visibility: 'public' },
   evCalType: '',
+  evCalVisibility: 'public',
   editStatus: '未対応',
   editOrigDate: '',
   photoBase64: '',
@@ -1204,6 +1226,19 @@ function openEditTaskModal(taskId) {
   openModal('modal-edit-task');
 }
 
+function onEditCalChange() {
+  const calVal = document.getElementById('edit-task-cal').value;
+  const visWrap = document.getElementById('edit-vis-wrap');
+  const visSel = document.getElementById('edit-task-vis');
+  if (calVal === '公用') {
+    visWrap.style.display = 'block';
+    if (!visSel.value) visSel.value = 'public';
+  } else {
+    visWrap.style.display = 'none';
+    visSel.value = 'public';
+  }
+}
+
 function onEditDateChange() {
   const d = document.getElementById('edit-task-date').value;
   const wrap = document.getElementById('edit-cal-wrap');
@@ -1215,6 +1250,7 @@ function onEditDateChange() {
     wrap.style.display = 'none';
     sel.value = '';
   }
+  onEditCalChange();
 }
 
 function clearEditDate() {
@@ -1229,6 +1265,7 @@ async function saveEditedTask() {
   const priority = document.getElementById('edit-task-priority').value;
   const newDate = document.getElementById('edit-task-date').value || '';
   const calType = newDate ? (document.getElementById('edit-task-cal').value || '') : '';
+  const calVis = (calType === '公用') ? (document.getElementById('edit-task-vis').value || 'public') : '';
 
   if (!content) {
     showToast('タスク内容を入力してください');
@@ -1246,6 +1283,7 @@ async function saveEditedTask() {
       priority,
       deadline: newDate,
       calendar_type: calType,
+      calendar_visibility: calVis,
       syncCalendar: Boolean(newDate && (calType === '私用' || calType === '公用'))
     });
     await loadDashboard();
@@ -1276,9 +1314,31 @@ function selectOpt(groupId, btn, val) {
   }
   if (groupId === 'hint-target') state.hints.target = val;
   if (groupId === 'hint-priority') state.hints.priority = val;
-  if (groupId === 'hint-cal-type') state.hints.calendar_type = val;
-  if (groupId === 'ev-cal-type') state.evCalType = val;
+  if (groupId === 'hint-cal-type') {
+    state.hints.calendar_type = val;
+    updateInputVisVisibility();
+  }
+  if (groupId === 'hint-cal-vis') state.hints.calendar_visibility = val;
+  if (groupId === 'ev-cal-type') {
+    state.evCalType = val;
+    updateEvVisVisibility();
+  }
+  if (groupId === 'ev-cal-vis') state.evCalVisibility = val;
   if (groupId === 'edit-status-group') state.editStatus = val;
+}
+
+function updateInputVisVisibility() {
+  const visWrap = document.getElementById('input-vis-wrap');
+  if (!visWrap) return;
+  if (state.hints.calendar_type === '公用') {
+    visWrap.style.display = 'block';
+    if (!state.hints.calendar_visibility) state.hints.calendar_visibility = 'public';
+    resetOptGroup('hint-cal-vis', state.hints.calendar_visibility);
+  } else {
+    visWrap.style.display = 'none';
+    state.hints.calendar_visibility = 'public';
+    resetOptGroup('hint-cal-vis', 'public');
+  }
 }
 
 function clearInputTimes() {
@@ -1321,6 +1381,7 @@ function onInputDateChange() {
       b.classList.toggle('selected', b.dataset.val === '');
     });
   }
+  updateInputVisVisibility();
 }
 
 function clearInputDate() {
@@ -1353,14 +1414,15 @@ function resetInputForm() {
   document.getElementById('photo-memo').value = '';
   clearPhotoSelection();
 
-  // 内部状態（種別・働きかけ先・優先度・カレンダー登録）を初期値へリセット
-  state.hints = { category: 'タスク', target: '自己', priority: 'TODO', calendar_type: '' };
+  // 内部状態（種別・働きかけ先・優先度・カレンダー登録・公開設定）を初期値へリセット
+  state.hints = { category: 'タスク', target: '自己', priority: 'TODO', calendar_type: '', calendar_visibility: 'public' };
 
   // 各選択ボタンのUI表示を初期値へ戻す
   resetOptGroup('hint-category', 'タスク');
   resetOptGroup('hint-target', '自己');
   resetOptGroup('hint-priority', 'TODO');
   resetOptGroup('hint-cal-type', '');
+  resetOptGroup('hint-cal-vis', 'public');
 
   // タスク属性エリアを再表示し、入力モードをテキストへ戻す
   document.getElementById('task-attr-wrap').style.display = 'block';
@@ -1429,6 +1491,7 @@ async function submitDirectItem() {
     start_time: timeCheck.startTime,
     end_time: timeCheck.endTime,
     calendar_type: evDate ? (state.hints.calendar_type || '') : '',
+    calendar_visibility: (evDate && state.hints.calendar_type === '公用') ? (state.hints.calendar_visibility || 'public') : '',
     imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
     imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
   };
@@ -1479,6 +1542,7 @@ async function executeAiSend() {
     target: state.hints.target,
     priority: state.hints.priority,
     calendar_type: manualDate ? (state.hints.calendar_type || '') : '',
+    calendar_visibility: (manualDate && state.hints.calendar_type === '公用') ? (state.hints.calendar_visibility || 'public') : '',
     event_date: manualDate,
     is_all_day: timeCheck.isAllDay,
     start_time: timeCheck.startTime,
@@ -1553,6 +1617,7 @@ function renderDrafts() {
     const summary = st === 'NG退避(手動待ち)' ? (d['生テキスト'] || '') : (prop.summary_text || d['生テキスト'] || '');
     const initDate = formatDateYMD(prop.event_date);
     const initCal = (initDate && (prop.calendar_type === '私用' || prop.calendar_type === '公用')) ? prop.calendar_type : '';
+    const initVis = (initCal === '公用' && prop.calendar_visibility === 'private') ? 'private' : 'public';
     const initStart = (prop.start_time && String(prop.start_time).includes(':')) ? String(prop.start_time).slice(0, 5) : '';
     const initEnd = (prop.end_time && String(prop.end_time).includes(':')) ? String(prop.end_time).slice(0, 5) : '';
 
@@ -1622,11 +1687,18 @@ function renderDrafts() {
             <button type="button" class="btn btn-outline btn-sm" onclick="clearDraftTimes('${id}')">✕ クリア</button>
           </div>
           <label class="field-label">カレンダー登録（デフォルト：登録しない）</label>
-          <select id="drf-cal-${id}">
+          <select id="drf-cal-${id}" onchange="onDraftCalChange('${id}')">
             <option value="" ${!initCal?'selected':''}>登録しない</option>
             <option value="私用" ${initCal==='私用'?'selected':''}>私用カレンダー</option>
             <option value="公用" ${initCal==='公用'?'selected':''}>公用（会社カレンダー）</option>
           </select>
+          <div id="drf-vis-wrap-${id}" style="margin-top:6px; display:${initCal === '公用' ? 'block' : 'none'};">
+            <label class="field-label">公用カレンダー公開設定</label>
+            <select id="drf-vis-${id}">
+              <option value="public" ${initVis==='public'?'selected':''}>🌐 公開</option>
+              <option value="private" ${initVis==='private'?'selected':''}>🔒 非公開</option>
+            </select>
+          </div>
         </div>
 
         <div class="card-actions" style="margin-top:12px;">
@@ -1635,6 +1707,20 @@ function renderDrafts() {
         </div>
       </div>`;
   }).join('');
+}
+
+function onDraftCalChange(id) {
+  const calVal = document.getElementById('drf-cal-' + id)?.value || '';
+  const visWrap = document.getElementById('drf-vis-wrap-' + id);
+  const visSel = document.getElementById('drf-vis-' + id);
+  if (!visWrap) return;
+  if (calVal === '公用') {
+    visWrap.style.display = 'block';
+    if (visSel && !visSel.value) visSel.value = 'public';
+  } else {
+    visWrap.style.display = 'none';
+    if (visSel) visSel.value = 'public';
+  }
 }
 
 function onDraftDateChange(id) {
@@ -1648,6 +1734,7 @@ function onDraftDateChange(id) {
     wrap.style.display = 'none';
     sel.value = '';
   }
+  onDraftCalChange(id);
 }
 
 function clearDraftTimes(id) {
@@ -1703,6 +1790,7 @@ async function confirmDraftItem(id, eventMemo) {
     return;
   }
   const calVal = evDate ? (document.getElementById('drf-cal-' + id).value || '') : '';
+  const calVis = (calVal === '公用') ? (document.getElementById('drf-vis-' + id)?.value || 'public') : '';
   const finalData = {
     category: cat,
     summary_text: document.getElementById('drf-text-' + id).value.trim(),
@@ -1710,6 +1798,7 @@ async function confirmDraftItem(id, eventMemo) {
     priority: document.getElementById('drf-prio-' + id).value,
     event_date: evDate,
     calendar_type: calVal,
+    calendar_visibility: calVis,
     is_all_day: timeCheck.isAllDay,
     start_time: timeCheck.startTime,
     end_time: timeCheck.endTime,
@@ -1823,6 +1912,20 @@ async function runEfficiencyAnalysis() {
 // ==========================================
 // 予定直接登録（日付入力後にデフォルト「私用カレンダー」を表示）
 // ==========================================
+function updateEvVisVisibility() {
+  const visWrap = document.getElementById('ev-vis-wrap');
+  if (!visWrap) return;
+  if (state.evCalType === '公用') {
+    visWrap.style.display = 'block';
+    if (!state.evCalVisibility) state.evCalVisibility = 'public';
+    resetOptGroup('ev-cal-vis', state.evCalVisibility);
+  } else {
+    visWrap.style.display = 'none';
+    state.evCalVisibility = 'public';
+    resetOptGroup('ev-cal-vis', 'public');
+  }
+}
+
 function onEvDateChange() {
   const hasDate = !!document.getElementById('ev-date').value;
   const wrap = document.getElementById('ev-cal-wrap');
@@ -1839,6 +1942,7 @@ function onEvDateChange() {
       b.classList.toggle('selected', b.dataset.val === '');
     });
   }
+  updateEvVisVisibility();
 }
 
 function clearEvTimes() {
@@ -1867,8 +1971,11 @@ async function submitDirectEvent() {
 
   showToast('カレンダー連携中...');
   try {
+    const calType = state.evCalType || '';
+    const calVis = (calType === '公用') ? (state.evCalVisibility || 'public') : '';
     const res = await callApi('createDirectEvent', {
-      calendar_type: state.evCalType || '',
+      calendar_type: calType,
+      calendar_visibility: calVis,
       title, event_date: date, is_all_day: timeCheck.isAllDay,
       start_time: timeCheck.startTime,
       end_time: timeCheck.endTime,
