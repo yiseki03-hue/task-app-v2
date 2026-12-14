@@ -51,37 +51,81 @@
   }
   .icon-btn:active { background: rgba(255,255,255,0.3); }
 
-  main { max-width: 760px; margin: 0 auto; padding: 12px; }
+  main { max-width: 760px; margin: 0 auto; padding: 10px 12px; }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
 
   .chips {
-    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px;
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px;
     -webkit-overflow-scrolling: touch;
   }
   .chip {
-    flex: 0 0 auto; padding: 6px 12px; border-radius: 20px;
+    flex: 0 0 auto; padding: 5px 12px; border-radius: 20px;
     background: #fff; border: 1px solid var(--border); color: var(--text);
     font-size: 13px; font-weight: 600; cursor: pointer;
   }
   .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+  .hint-bar {
+    font-size: 11px; color: var(--muted); margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; padding: 0 2px;
+  }
+
+  /* スワイプ対応コンパクトタスクカード */
+  .swipe-wrap {
+    position: relative; overflow: hidden; border-radius: 10px; margin-bottom: 7px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .swipe-bg {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; font-size: 13px; font-weight: 700; color: #fff; pointer-events: none;
+    border-radius: 10px;
+  }
+  .swipe-bg-left { opacity: 0; transition: opacity 0.1s; }
+  .swipe-bg-right { opacity: 0; transition: opacity 0.1s; margin-left: auto; }
+
+  .task-card {
+    position: relative; background: var(--card); border-radius: 10px;
+    padding: 10px 12px; border: 1px solid var(--border);
+    transition: transform 0.18s ease-out;
+    touch-action: pan-y; user-select: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .task-card.dragging { transition: none; }
+  .task-card.urgent { border-left: 4px solid var(--danger); }
+  .task-card.todo { border-left: 4px solid var(--accent); }
+  .task-main { flex: 1; min-width: 0; }
+  .task-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 4px; }
+  .task-title { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--text); word-break: break-word; }
+  .task-date-meta { font-size: 10px; color: var(--muted); margin-left: auto; }
+
+  /* PCホバー時のみ表示される省スペース操作アイコン */
+  .pc-quick-actions { display: none; gap: 4px; flex-shrink: 0; }
+  @media (hover: hover) and (pointer: fine) {
+    .task-card:hover .pc-quick-actions { display: flex; }
+  }
+  .mini-icon-btn {
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+    background: #fff; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .mini-icon-btn.wait:hover { border-color: var(--accent); color: var(--accent); background: #EFF6FF; }
+  .mini-icon-btn.done:hover { border-color: var(--success); color: var(--success); background: #ECFDF5; }
+
+  /* 汎用カード（入力・確認待ち・アイディア等） */
   .card {
     background: var(--card); border-radius: 12px; padding: 14px;
     margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     border: 1px solid var(--border);
   }
-  .card.urgent { border-left: 5px solid var(--danger); }
-  .card.todo { border-left: 5px solid var(--accent); }
   .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-  .badges { display: flex; gap: 5px; flex-wrap: wrap; }
-  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+  .badges { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .badge { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 5px; }
   .b-urgent { background: var(--danger-bg); color: var(--danger); }
   .b-todo { background: #EFF6FF; color: var(--accent); }
   .b-meeting { background: #F1F5F9; color: var(--primary); }
   .b-deadline { background: #FDF2F8; color: #BE185D; }
-  .b-status-未対応 { background: #FEF3C7; color: #B45309; }
-  .b-status-対応中 { background: #DBEAFE; color: #1D4ED8; }
+  .b-status-待ち { background: #FEF3C7; color: #B45309; }
+  .b-status-未対応 { background: #F1F5F9; color: #475569; }
   .b-status-ok { background: var(--success-bg); color: var(--success); }
   .card-body { font-size: 15px; line-height: 1.5; margin: 6px 0 10px; white-space: pre-wrap; }
   .card-meta { font-size: 11px; color: var(--muted); }
@@ -200,7 +244,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.8</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.9</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -217,10 +261,14 @@
       <button class="chip" data-meeting="管理者会議" onclick="setMeetingFilter('管理者会議')">管理者会議</button>
       <button class="chip" data-meeting="自己対応" onclick="setMeetingFilter('自己対応')">自己対応</button>
     </div>
+    <div class="hint-bar">
+      <span>👈 左フリック：待ち切替 ｜ 👉 右フリック：対応済 ｜ タップ：編集</span>
+      <span id="task-count-label"></span>
+    </div>
     <div id="task-list"></div>
   </section>
 
-  <!-- 2. 新規入力（基本＝そのまま即時登録、任意＝AI分析→確認待ち） -->
+  <!-- 2. 新規入力 -->
   <section id="tab-input" class="tab-panel">
     <div class="card">
       <div class="seg-group">
@@ -252,16 +300,18 @@
       <div id="input-mode-音声" style="display:none;">
         <div class="mic-box">
           <button type="button" class="mic-btn" id="main-mic-btn" onclick="toggleVoiceInput('voice-text', 'main-mic-btn', 'mic-status')">🎤</button>
-          <div id="mic-status" style="margin-top:8px; font-size:13px; color:var(--muted);">ボタンを押して発話（押すたびに細切れ追記されます）</div>
+          <div id="mic-status" style="margin-top:8px; font-size:13px; color:var(--muted);">マイクを押して発話（もう一度押すと停止・確定します）</div>
         </div>
-        <label class="field-label">認識テキスト（細切れ追記・手動修正も可）</label>
-        <textarea id="voice-text" placeholder="マイクボタンを押して少しずつ話してください..."></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 0 4px;">
+          <label class="field-label" style="margin:0;">認識テキスト（細切れ追記・手動修正可）</label>
+          <button type="button" class="btn btn-outline btn-sm" onclick="focusKeyboardMic('voice-text')">⌨️ キーボード🎤で追記</button>
+        </div>
+        <textarea id="voice-text" placeholder="マイクボタンを押して話すか、キーボードの🎤で連続追記してください..."></textarea>
         <div style="text-align:right; margin-top:4px;">
           <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('voice-text').value=''">クリア</button>
         </div>
       </div>
 
-      <!-- 全入力モード共通の属性指定 -->
       <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
 
       <label class="field-label">種別</label>
@@ -287,17 +337,18 @@
         </div>
       </div>
 
-      <label class="field-label">締切日／実施日（任意・デフォルト空白／空白時はカレンダー登録なし）</label>
+      <label class="field-label">締切日／実施日（任意・デフォルト空白）</label>
       <div class="date-clear-row">
-        <input type="date" id="manual-date" value="" onchange="toggleInputCalRow()">
+        <input type="date" id="manual-date" value="" onchange="onInputDateChange()">
         <button type="button" class="btn btn-outline btn-sm" onclick="clearInputDate()">✕ 日付削除</button>
       </div>
 
+      <!-- 日付入力時のみ表示し、デフォルト「私用カレンダー」を表示 -->
       <div id="input-cal-wrap" style="display:none; margin-top:6px;">
-        <label class="field-label">カレンダー登録先（日付あり時）</label>
+        <label class="field-label">登録先カレンダー</label>
         <div class="option-grid" id="hint-cal-type">
-          <button type="button" class="opt-btn selected" onclick="selectOpt('hint-cal-type', this, '私用')">私用カレンダー</button>
-          <button type="button" class="opt-btn" onclick="selectOpt('hint-cal-type', this, '公用')">公用（会社カレンダー）</button>
+          <button type="button" class="opt-btn selected" data-val="私用" onclick="selectOpt('hint-cal-type', this, '私用')">私用カレンダー</button>
+          <button type="button" class="opt-btn" data-val="公用" onclick="selectOpt('hint-cal-type', this, '公用')">公用（会社カレンダー）</button>
         </div>
       </div>
 
@@ -330,15 +381,21 @@
   <section id="tab-events" class="tab-panel">
     <div class="card">
       <h3 style="margin:0 0 8px; font-size:15px;">📅 予定の直接登録（カレンダー連携）</h3>
-      <label class="field-label">登録先カレンダー</label>
-      <div class="option-grid" id="ev-cal-type">
-        <button type="button" class="opt-btn selected" onclick="selectOpt('ev-cal-type', this, '私用')">私用カレンダー</button>
-        <button type="button" class="opt-btn" onclick="selectOpt('ev-cal-type', this, '公用')">公用（会社カレンダー）</button>
-      </div>
       <label class="field-label">予定タイトル</label>
       <input type="text" id="ev-title" placeholder="例：〇〇案件 定例打ち合わせ">
       <label class="field-label">実施日</label>
-      <input type="date" id="ev-date">
+      <div class="date-clear-row">
+        <input type="date" id="ev-date" value="" onchange="onEvDateChange()">
+        <button type="button" class="btn btn-outline btn-sm" onclick="clearEvDate()">✕ 削除</button>
+      </div>
+      <!-- 日付入力時のみ表示し、デフォルト「私用カレンダー」を表示 -->
+      <div id="ev-cal-wrap" style="display:none; margin-top:6px;">
+        <label class="field-label">登録先カレンダー</label>
+        <div class="option-grid" id="ev-cal-type">
+          <button type="button" class="opt-btn selected" data-val="私用" onclick="selectOpt('ev-cal-type', this, '私用')">私用カレンダー</button>
+          <button type="button" class="opt-btn" data-val="公用" onclick="selectOpt('ev-cal-type', this, '公用')">公用（会社カレンダー）</button>
+        </div>
+      </div>
       <label class="field-label" style="display:flex; align-items:center; gap:8px; margin-top:10px;">
         <input type="checkbox" id="ev-allday" checked onchange="toggleTimeInputs()" style="width:auto;"> 終日予定（基本）
       </label>
@@ -451,6 +508,66 @@
   </div>
 </div>
 
+<!-- モーダル5：タスク編集画面（一覧タップで遷移） -->
+<div class="modal-backdrop" id="modal-edit-task">
+  <div class="modal">
+    <h3>✏️ タスクの編集</h3>
+    <input type="hidden" id="edit-task-id">
+
+    <label class="field-label">ステータス</label>
+    <div class="option-grid" id="edit-status-group">
+      <button type="button" class="opt-btn" data-val="未対応" onclick="selectOpt('edit-status-group', this, '未対応')">未対応</button>
+      <button type="button" class="opt-btn" data-val="待ち" onclick="selectOpt('edit-status-group', this, '待ち')">⏳ 待ち</button>
+      <button type="button" class="opt-btn" data-val="対応済" onclick="selectOpt('edit-status-group', this, '対応済')">✓ 対応済（非表示）</button>
+    </div>
+
+    <label class="field-label">タスク内容</label>
+    <textarea id="edit-task-content" style="min-height:80px;"></textarea>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div>
+        <label class="field-label">働きかけ先</label>
+        <select id="edit-task-target">
+          <option value="自己">自己（自己対応）</option>
+          <option value="EG部長">EG部長（EG部長会）</option>
+          <option value="事推">事推（事推MTG）</option>
+          <option value="管理者">管理者（管理者会議）</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">優先度</label>
+        <select id="edit-task-priority">
+          <option value="TODO">TODO</option>
+          <option value="緊急">緊急</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="field-label">締切日（任意・空白時はカレンダー登録なし）</label>
+    <div class="date-clear-row">
+      <input type="date" id="edit-task-date" value="" onchange="onEditDateChange()">
+      <button type="button" class="btn btn-outline btn-sm" onclick="clearEditDate()">✕ 日付削除</button>
+    </div>
+
+    <div id="edit-cal-wrap" style="display:none; margin-top:6px;">
+      <label class="field-label">カレンダー登録先（新規/変更日付をカレンダーへ連携する場合）</label>
+      <select id="edit-task-cal">
+        <option value="私用">私用カレンダー</option>
+        <option value="公用">公用（会社カレンダー）</option>
+      </select>
+    </div>
+
+    <div id="edit-task-img-wrap" style="margin-top:8px; display:none;">
+      <a id="edit-task-img-link" href="#" target="_blank" style="font-size:12px;">🖼️ 添付画像を開く</a>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-edit-task')">キャンセル</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="saveEditedTask()">保存する</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -462,8 +579,10 @@ const state = {
   apiToken: '',
   meetingFilter: '全て',
   inputMode: '手動',
-  hints: { category: 'タスク', target: '自己', priority: 'TODO', calendar_type: '私用' },
-  evCalType: '私用',
+  hints: { category: 'タスク', target: '自己', priority: 'TODO', calendar_type: '' },
+  evCalType: '',
+  editStatus: '未対応',
+  editOrigDate: '',
   photoBase64: '',
   photoMimeType: '',
   dashboard: { activeTasks: [], pendingDrafts: [], ideas: [], events: [], stats: { totalDone: 0, byTarget: {} } },
@@ -592,7 +711,6 @@ async function restoreConfig() {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
-  document.getElementById('ev-date').value = new Date().toISOString().split('T')[0];
   const ok = await restoreConfig();
   if (!ok) {
     openSettingsModal();
@@ -636,43 +754,163 @@ async function loadDashboard() {
   }
 }
 
+function normalizeStatus(st) {
+  return st === '対応中' ? '待ち' : (st || '未対応');
+}
+
 function renderTasks() {
   const wrap = document.getElementById('task-list');
   const list = state.dashboard.activeTasks.filter(t =>
     state.meetingFilter === '全て' || t['議論の場'] === state.meetingFilter
   );
+  document.getElementById('task-count-label').textContent = `${list.length}件`;
+
   if (list.length === 0) {
     wrap.innerHTML = '<div class="empty-state">表示する残タスクはありません 🎉</div>';
     return;
   }
+
   wrap.innerHTML = list.map(t => {
+    const id = t['タスクID'];
     const isUrgent = t['優先度'] === '緊急';
-    const st = t['状態'];
+    const st = normalizeStatus(t['状態']);
     const deadline = t['締切日'] ? String(t['締切日']).slice(0, 10) : '';
+    const meetingLabel = t['議論の場'] === '自己対応'
+      ? '自己対応'
+      : `${t['議論の場']}（${t['働きかけ先']}）`;
+
+    const leftActionLabel = st === '未対応' ? '⏳ 待ちにする' : '↩ 未対応に戻す';
+    const leftActionBg = st === '未対応' ? '#D97706' : '#475569';
+
     return `
-      <div class="card ${isUrgent ? 'urgent' : 'todo'}">
-        <div class="card-header">
-          <div class="badges">
-            <span class="badge ${isUrgent ? 'b-urgent' : 'b-todo'}">${esc(t['優先度'])}</span>
-            <span class="badge b-meeting">${esc(t['議論の場'])}（${esc(t['働きかけ先'])}）</span>
-            <span class="badge b-status-${esc(st)}">${esc(st)}</span>
-            ${deadline ? `<span class="badge b-deadline">📅 締切: ${esc(deadline)}</span>` : ''}
-          </div>
-          <span class="card-meta">${esc(String(t['登録日時']).slice(5, 16))}</span>
+      <div class="swipe-wrap" data-task-id="${esc(id)}" data-status="${esc(st)}">
+        <div class="swipe-bg" style="background:${leftActionBg};">
+          <span class="swipe-bg-left">✓ 対応済にする</span>
+          <span class="swipe-bg-right">${leftActionLabel}</span>
         </div>
-        <div class="card-body">${esc(t['内容'])}</div>
-        ${t['画像URL'] ? `<div style="margin-bottom:6px;"><a href="${esc(t['画像URL'])}" target="_blank" style="font-size:12px;">🖼️ 添付画像を開く</a></div>` : ''}
-        <div class="card-actions">
-          ${st !== '未対応' ? `<button class="btn btn-outline btn-sm" onclick="changeTaskStatus('${t['タスクID']}','未対応')">未対応に戻す</button>` : ''}
-          ${st !== '対応中' ? `<button class="btn btn-outline-accent btn-sm" onclick="changeTaskStatus('${t['タスクID']}','対応中')">対応中（待ち）</button>` : ''}
-          <button class="btn btn-outline-success btn-sm" onclick="changeTaskStatus('${t['タスクID']}','対応済')">✓ 対応済（非表示）</button>
+        <div class="task-card ${isUrgent ? 'urgent' : 'todo'}">
+          <div class="task-main">
+            <div class="task-top">
+              <span class="badge ${isUrgent ? 'b-urgent' : 'b-todo'}">${esc(t['優先度'])}</span>
+              <span class="badge b-meeting">${esc(meetingLabel)}</span>
+              ${st === '待ち' ? '<span class="badge b-status-待ち">⏳ 待ち</span>' : ''}
+              ${deadline ? `<span class="badge b-deadline">📅 ${esc(deadline)}</span>` : ''}
+              ${t['画像URL'] ? `<a href="${esc(t['画像URL'])}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px; text-decoration:none;">🖼️</a>` : ''}
+              <span class="task-date-meta">${esc(String(t['登録日時']).slice(5, 10))}</span>
+            </div>
+            <div class="task-title">${esc(t['内容'])}</div>
+          </div>
+          <div class="pc-quick-actions" onclick="event.stopPropagation()">
+            <button type="button" class="mini-icon-btn wait" title="${leftActionLabel}" onclick="toggleWaitStatus('${esc(id)}', '${esc(st)}')">⏳</button>
+            <button type="button" class="mini-icon-btn done" title="対応済にする" onclick="changeTaskStatus('${esc(id)}', '対応済')">✓</button>
+          </div>
         </div>
       </div>`;
   }).join('');
+
+  attachSwipeHandlers();
+}
+
+// ==========================================
+// 左右フリック（スワイプ）＆タップ編集ジェスチャー制御（スマホ・PC両対応）
+// ==========================================
+function attachSwipeHandlers() {
+  document.querySelectorAll('.swipe-wrap').forEach(wrap => {
+    const card = wrap.querySelector('.task-card');
+    const bg = wrap.querySelector('.swipe-bg');
+    const bgLeft = wrap.querySelector('.swipe-bg-left');
+    const bgRight = wrap.querySelector('.swipe-bg-right');
+    const taskId = wrap.dataset.taskId;
+    const currentStatus = wrap.dataset.status;
+
+    let startX = 0;
+    let startY = 0;
+    let currentX = 0;
+    let isPointerDown = false;
+    let isHorizontalSwipe = false;
+
+    card.addEventListener('pointerdown', e => {
+      if (e.target.closest('a, button')) return;
+      isPointerDown = true;
+      isHorizontalSwipe = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      currentX = 0;
+      card.classList.add('dragging');
+    });
+
+    card.addEventListener('pointermove', e => {
+      if (!isPointerDown) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (!isHorizontalSwipe) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          isHorizontalSwipe = true;
+          try { card.setPointerCapture(e.pointerId); } catch (err) {}
+        } else if (Math.abs(dy) > 10) {
+          isPointerDown = false;
+          card.classList.remove('dragging');
+          return;
+        }
+      }
+
+      if (isHorizontalSwipe) {
+        currentX = Math.max(-140, Math.min(140, dx));
+        card.style.transform = `translateX(${currentX}px)`;
+        if (currentX > 0) {
+          bg.style.background = '#059669';
+          bgLeft.style.opacity = Math.min(1, currentX / 75);
+          bgRight.style.opacity = 0;
+        } else {
+          bg.style.background = currentStatus === '未対応' ? '#D97706' : '#475569';
+          bgRight.style.opacity = Math.min(1, Math.abs(currentX) / 75);
+          bgLeft.style.opacity = 0;
+        }
+      }
+    });
+
+    const finishGesture = e => {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      card.classList.remove('dragging');
+
+      if (isHorizontalSwipe) {
+        if (currentX > 75) {
+          // 右フリック → 対応済（非表示）
+          card.style.transform = 'translateX(100%)';
+          setTimeout(() => changeTaskStatus(taskId, '対応済'), 140);
+          return;
+        } else if (currentX < -75) {
+          // 左フリック → 未対応 ⇔ 待ち トグル
+          card.style.transform = 'translateX(0)';
+          bgLeft.style.opacity = 0;
+          bgRight.style.opacity = 0;
+          toggleWaitStatus(taskId, currentStatus);
+          return;
+        }
+      } else if (Math.abs(currentX) < 8) {
+        // タップ（クリック） → タスク編集画面を開く
+        openEditTaskModal(taskId);
+      }
+
+      card.style.transform = 'translateX(0)';
+      bgLeft.style.opacity = 0;
+      bgRight.style.opacity = 0;
+    };
+
+    card.addEventListener('pointerup', finishGesture);
+    card.addEventListener('pointercancel', finishGesture);
+  });
+}
+
+function toggleWaitStatus(taskId, currentStatus) {
+  const nextStatus = currentStatus === '未対応' ? '待ち' : '未対応';
+  changeTaskStatus(taskId, nextStatus);
 }
 
 async function changeTaskStatus(taskId, newStatus) {
-  showToast('更新中...');
+  showToast(`「${newStatus}」へ更新中...`);
   try {
     await callApi('updateTaskStatus', { taskId, newStatus });
     await loadDashboard();
@@ -680,7 +918,96 @@ async function changeTaskStatus(taskId, newStatus) {
 }
 
 // ==========================================
-// 新規入力（基本：そのまま即時登録 ／ 任意：AI分析→確認待ち）
+// タスク編集モーダル（一覧タップで遷移）
+// ==========================================
+function openEditTaskModal(taskId) {
+  const task = state.dashboard.activeTasks.find(t => String(t['タスクID']) === String(taskId));
+  if (!task) return;
+
+  const st = normalizeStatus(task['状態']);
+  const deadline = task['締切日'] ? String(task['締切日']).slice(0, 10) : '';
+
+  document.getElementById('edit-task-id').value = task['タスクID'];
+  document.getElementById('edit-task-content').value = task['内容'] || '';
+  document.getElementById('edit-task-target').value = task['働きかけ先'] || '自己';
+  document.getElementById('edit-task-priority').value = task['優先度'] || 'TODO';
+  document.getElementById('edit-task-date').value = deadline;
+  state.editOrigDate = deadline;
+
+  // ステータスボタン選択反映
+  state.editStatus = st;
+  document.querySelectorAll('#edit-status-group .opt-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.val === st);
+  });
+
+  // 日付の有無に応じてカレンダー選択欄を制御（空白時は非表示、日付あり時は私用デフォルト表示）
+  onEditDateChange();
+
+  const imgWrap = document.getElementById('edit-task-img-wrap');
+  if (task['画像URL']) {
+    document.getElementById('edit-task-img-link').href = task['画像URL'];
+    imgWrap.style.display = 'block';
+  } else {
+    imgWrap.style.display = 'none';
+  }
+
+  openModal('modal-edit-task');
+}
+
+function onEditDateChange() {
+  const d = document.getElementById('edit-task-date').value;
+  const wrap = document.getElementById('edit-cal-wrap');
+  if (d) {
+    wrap.style.display = 'block';
+    if (!document.getElementById('edit-task-cal').value) {
+      document.getElementById('edit-task-cal').value = '私用';
+    }
+  } else {
+    wrap.style.display = 'none';
+    document.getElementById('edit-task-cal').value = '私用';
+  }
+}
+
+function clearEditDate() {
+  document.getElementById('edit-task-date').value = '';
+  onEditDateChange();
+}
+
+async function saveEditedTask() {
+  const taskId = document.getElementById('edit-task-id').value;
+  const content = document.getElementById('edit-task-content').value.trim();
+  const target = document.getElementById('edit-task-target').value;
+  const priority = document.getElementById('edit-task-priority').value;
+  const newDate = document.getElementById('edit-task-date').value || '';
+  const calType = newDate ? (document.getElementById('edit-task-cal').value || '私用') : '';
+
+  if (!content) {
+    showToast('タスク内容を入力してください');
+    return;
+  }
+
+  closeModal('modal-edit-task');
+  showToast('タスクを更新中...');
+  try {
+    await callApi('updateTask', {
+      taskId,
+      status: state.editStatus,
+      content,
+      target,
+      priority,
+      deadline: newDate,
+      calendar_type: calType,
+      syncCalendar: Boolean(newDate && newDate !== state.editOrigDate)
+    });
+    await loadDashboard();
+    showToast('✅ タスクを更新しました');
+  } catch (e) {
+    showToast('更新エラー: ' + e.message, 4000);
+  }
+}
+
+// ==========================================
+// 新規入力（日付入力時のみカレンダー選択を表示しデフォルト私用をセット）
 // ==========================================
 function setInputMode(mode) {
   state.inputMode = mode;
@@ -696,23 +1023,32 @@ function selectOpt(groupId, btn, val) {
   if (groupId === 'hint-category') {
     state.hints.category = val;
     document.getElementById('task-attr-wrap').style.display = (val === 'タスク') ? 'block' : 'none';
-    toggleInputCalRow();
   }
   if (groupId === 'hint-target') state.hints.target = val;
   if (groupId === 'hint-priority') state.hints.priority = val;
   if (groupId === 'hint-cal-type') state.hints.calendar_type = val;
   if (groupId === 'ev-cal-type') state.evCalType = val;
+  if (groupId === 'edit-status-group') state.editStatus = val;
 }
 
-function toggleInputCalRow() {
+function onInputDateChange() {
   const hasDate = !!document.getElementById('manual-date').value;
-  const isEvent = state.hints.category === '予定';
-  document.getElementById('input-cal-wrap').style.display = (hasDate || isEvent) ? 'block' : 'none';
+  const wrap = document.getElementById('input-cal-wrap');
+  if (hasDate) {
+    wrap.style.display = 'block';
+    state.hints.calendar_type = '私用';
+    document.querySelectorAll('#hint-cal-type .opt-btn').forEach(b => {
+      b.classList.toggle('selected', b.dataset.val === '私用');
+    });
+  } else {
+    wrap.style.display = 'none';
+    state.hints.calendar_type = '';
+  }
 }
 
 function clearInputDate() {
   document.getElementById('manual-date').value = '';
-  toggleInputCalRow();
+  onInputDateChange();
 }
 
 function resetInputForm() {
@@ -723,7 +1059,7 @@ function resetInputForm() {
   state.photoBase64 = '';
   document.getElementById('photo-preview-wrap').style.display = 'none';
   document.getElementById('photo-file').value = '';
-  toggleInputCalRow();
+  onInputDateChange();
 }
 
 function getCurrentInputText() {
@@ -756,7 +1092,6 @@ function handlePhotoSelect(e) {
   reader.readAsDataURL(file);
 }
 
-// 【基本フロー】AI分析・確認画面を経由せずそのまま本登録
 async function submitDirectItem() {
   const text = getCurrentInputText();
   const evDate = document.getElementById('manual-date').value || '';
@@ -777,7 +1112,7 @@ async function submitDirectItem() {
     target: state.hints.target || '自己',
     priority: state.hints.priority || 'TODO',
     event_date: evDate,
-    calendar_type: state.hints.calendar_type || '私用',
+    calendar_type: evDate ? (state.hints.calendar_type || '私用') : '',
     imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
     imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
   };
@@ -793,7 +1128,6 @@ async function submitDirectItem() {
   }
 }
 
-// 【オプションフロー】必要に応じてAI分析を使い、確認画面（確認待ちタブ）経由で登録
 function handleAiSubmitClick() {
   if (state.inputMode === '写真') {
     if (!state.photoBase64) {
@@ -821,7 +1155,7 @@ async function executeAiSend() {
     category: state.hints.category,
     target: state.hints.target,
     priority: state.hints.priority,
-    calendar_type: state.hints.calendar_type,
+    calendar_type: manualDate ? (state.hints.calendar_type || '私用') : '',
     event_date: manualDate
   };
 
@@ -846,12 +1180,14 @@ async function executeAiSend() {
 }
 
 // ==========================================
-// 独自マイクボタン
+// 音声入力エンジン（連続認識＋起動タイムアウト監視＋クールダウン保護）
 // ==========================================
 let recognition = null;
-let isRecording = false;
+let voiceState = 'IDLE'; // 'IDLE' | 'STARTING' | 'RECORDING' | 'COOLDOWN'
+let watchdogTimer = null;
 
-function focusTextEnd(el) {
+function focusKeyboardMic(targetInputId) {
+  const el = document.getElementById(targetInputId);
   if (!el) return;
   const cur = el.value.trim();
   if (cur && !el.value.endsWith(' ')) {
@@ -869,79 +1205,124 @@ function toggleVoiceInput(targetInputId, btnId, statusId) {
   const targetEl = document.getElementById(targetInputId);
 
   if (!SpeechRec) {
-    statusEl.textContent = '下の入力欄をタップし、キーボードの 🎤 で音声入力してください';
-    focusTextEnd(targetEl);
+    statusEl.textContent = '下の入力欄を開いたので、キーボードの 🎤 で入力してください';
+    focusKeyboardMic(targetInputId);
     return;
   }
 
-  if (isRecording && recognition) {
-    try { recognition.stop(); } catch (e) {}
+  // 録音中または起動中に押された場合は手動停止して確定
+  if (voiceState === 'RECORDING' || voiceState === 'STARTING') {
+    clearTimeout(watchdogTimer);
+    if (recognition) {
+      try { recognition.stop(); } catch (e) {}
+    }
     return;
   }
 
+  // OS音声セッション解放直後の連打保護
+  if (voiceState === 'COOLDOWN') {
+    statusEl.textContent = '⏳ マイク準備中です。0.5秒後にもう一度押してください';
+    return;
+  }
+
+  // 新規セッション開始
   recognition = null;
+  voiceState = 'STARTING';
+  btn.classList.add('recording');
+  statusEl.textContent = '⏳ マイク起動中...';
+
   const baseText = targetEl.value.trim();
-  let gotResult = false;
+  let committedText = '';
+  let interimText = '';
+  let hasStarted = false;
 
   const rec = new SpeechRec();
   rec.lang = 'ja-JP';
   rec.interimResults = true;
-  rec.continuous = false;
+  rec.continuous = true; // 言葉の間が空いても切れにくくし、停止タップまで連続追記
   rec.maxAlternatives = 1;
   recognition = rec;
 
+  // 1.3秒以内にonstartが発火しない（OS側ハングアップ）場合は強制リセットしてキーボードマイクへ誘導
+  clearTimeout(watchdogTimer);
+  watchdogTimer = setTimeout(() => {
+    if (voiceState === 'STARTING' && !hasStarted) {
+      try { rec.abort(); } catch (e) {}
+      recognition = null;
+      voiceState = 'IDLE';
+      btn.classList.remove('recording');
+      statusEl.innerHTML = 'ℹ️ ブラウザのマイクが応答しないため入力欄を開きました。<br><strong>キーボード右下の 🎤 で連続追記できます。</strong>';
+      focusKeyboardMic(targetInputId);
+    }
+  }, 1300);
+
   rec.onstart = () => {
-    isRecording = true;
+    hasStarted = true;
+    clearTimeout(watchdogTimer);
+    voiceState = 'RECORDING';
     btn.classList.add('recording');
-    statusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
+    statusEl.textContent = '🔴 聞き取り中... 話し終えたらマイクを押して確定';
   };
 
   rec.onresult = (event) => {
-    let sessionTranscript = '';
+    committedText = '';
+    interimText = '';
     for (let i = 0; i < event.results.length; i++) {
-      sessionTranscript += event.results[i][0].transcript;
+      const piece = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        committedText += piece;
+      } else {
+        interimText += piece;
+      }
     }
-    const clean = sessionTranscript.trim();
-    if (clean) {
-      gotResult = true;
-      targetEl.value = baseText ? (baseText + ' ' + clean) : clean;
+    const combinedSpeech = (committedText + interimText).trim();
+    if (combinedSpeech) {
+      targetEl.value = baseText ? (baseText + ' ' + combinedSpeech) : combinedSpeech;
     }
   };
 
   rec.onerror = (e) => {
-    isRecording = false;
+    clearTimeout(watchdogTimer);
     btn.classList.remove('recording');
     recognition = null;
+    voiceState = 'COOLDOWN';
+    setTimeout(() => { if (voiceState === 'COOLDOWN') voiceState = 'IDLE'; }, 500);
 
     if (e.error === 'no-speech') {
-      statusEl.textContent = '音声が検出されませんでした。もう一度押すか下の欄のキーボード 🎤 で入力できます';
+      statusEl.textContent = '音声が検出されませんでした。もう一度押して話してください';
     } else if (e.error === 'aborted' || e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      statusEl.innerHTML = 'ℹ️ iPhoneのOS仕様により2回目以降はWebマイクが制限されます。<br><strong>下の入力欄を開いたので、キーボード右下の 🎤 で続けて追記してください。</strong>';
-      focusTextEnd(targetEl);
+      statusEl.innerHTML = 'ℹ️ iPhoneのOS仕様により連続起動が制限されました。<br><strong>下の枠を開いたので、キーボード右下の 🎤 で続けて追記してください。</strong>';
+      focusKeyboardMic(targetInputId);
     } else {
-      statusEl.textContent = '音声エラー(' + e.error + ')：下の欄のキーボード 🎤 でも連続追記できます';
+      statusEl.textContent = '音声エラー(' + e.error + ')：キーボードの 🎤 でも追記できます';
     }
   };
 
   rec.onend = () => {
-    isRecording = false;
+    clearTimeout(watchdogTimer);
     btn.classList.remove('recording');
     recognition = null;
-    if (gotResult) {
-      statusEl.textContent = '✅ 追記しました。続ける場合は再度マイク（または下の欄のキーボード 🎤）を押してください';
-    } else if (statusEl.textContent.includes('聞き取り中')) {
-      statusEl.textContent = '認識できませんでした。もう一度押して話してください';
+    // OS側がマイク占有を解放するためのクールダウン（500ms）
+    voiceState = 'COOLDOWN';
+    setTimeout(() => { if (voiceState === 'COOLDOWN') voiceState = 'IDLE'; }, 500);
+
+    const added = (committedText + interimText).trim();
+    if (added) {
+      statusEl.textContent = '✅ 追記しました（続ける場合は再度マイク または キーボード🎤）';
+    } else if (hasStarted) {
+      statusEl.textContent = '認識テキストはありませんでした。もう一度押してください';
     }
   };
 
   try {
     rec.start();
   } catch (err) {
-    isRecording = false;
+    clearTimeout(watchdogTimer);
     btn.classList.remove('recording');
     recognition = null;
-    statusEl.innerHTML = 'ℹ️ <strong>下の入力欄のキーボード右下の 🎤 で続けて追記してください。</strong>';
-    focusTextEnd(targetEl);
+    voiceState = 'IDLE';
+    statusEl.innerHTML = 'ℹ️ <strong>キーボード右下の 🎤 で続けて追記してください。</strong>';
+    focusKeyboardMic(targetInputId);
   }
 }
 
@@ -969,19 +1350,20 @@ function renderDrafts() {
     try { missing = JSON.parse(d['不足情報JSON'] || '[]'); } catch (e) {}
 
     if (st === 'AI処理中') {
-      return `<div class="card"><div class="badge b-status-対応中">⏳ AI処理中...</div><div class="card-body">${esc(d['生テキスト'] || '画像解析中')}</div></div>`;
+      return `<div class="card"><div class="badge b-status-待ち">⏳ AI処理中...</div><div class="card-body">${esc(d['生テキスト'] || '画像解析中')}</div></div>`;
     }
 
     const cat = prop.category || 'タスク';
     const summary = st === 'NG退避(手動待ち)' ? (d['生テキスト'] || '') : (prop.summary_text || d['生テキスト'] || '');
     const initDate = prop.event_date ? String(prop.event_date).slice(0, 10) : '';
+    const initCal = initDate ? (prop.calendar_type || '私用') : '';
 
     return `
       <div class="card">
         <div class="card-header">
           <div class="badges">
             <span class="badge b-meeting">${esc(d['入力方式'])}入力</span>
-            <span class="badge ${st === '確認待ち' ? 'b-status-未対応' : 'b-urgent'}">${esc(st)}</span>
+            <span class="badge ${st === '確認待ち' ? 'b-status-待ち' : 'b-urgent'}">${esc(st)}</span>
           </div>
           <span class="card-meta">${esc(String(d['更新日時']).slice(5, 16))}</span>
         </div>
@@ -1026,16 +1408,17 @@ function renderDrafts() {
         <div style="margin-top:6px;">
           <label class="field-label">締切日／実施日（任意・空白時はカレンダー登録なし）</label>
           <div class="date-clear-row">
-            <input type="date" id="drf-date-${id}" value="${esc(initDate)}">
-            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('drf-date-${id}').value=''">✕ 日付削除</button>
+            <input type="date" id="drf-date-${id}" value="${esc(initDate)}" onchange="onDraftDateChange('${id}')">
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearDraftDate('${id}')">✕ 日付削除</button>
           </div>
         </div>
 
-        <div style="margin-top:6px;">
-          <label class="field-label">カレンダー登録先（日付あり時）</label>
+        <div id="drf-cal-wrap-${id}" style="margin-top:6px; display:${initDate ? 'block' : 'none'};">
+          <label class="field-label">登録先カレンダー</label>
           <select id="drf-cal-${id}">
-            <option value="私用" ${(prop.calendar_type||'私用')==='私用'?'selected':''}>私用カレンダー</option>
-            <option value="公用" ${prop.calendar_type==='公用'?'selected':''}>公用（会社カレンダー）</option>
+            <option value="" ${!initCal?'selected':''}></option>
+            <option value="私用" ${initCal==='私用'?'selected':''}>私用カレンダー</option>
+            <option value="公用" ${initCal==='公用'?'selected':''}>公用（会社カレンダー）</option>
           </select>
         </div>
 
@@ -1045,6 +1428,24 @@ function renderDrafts() {
         </div>
       </div>`;
   }).join('');
+}
+
+function onDraftDateChange(id) {
+  const d = document.getElementById('drf-date-' + id).value;
+  const wrap = document.getElementById('drf-cal-wrap-' + id);
+  const sel = document.getElementById('drf-cal-' + id);
+  if (d) {
+    wrap.style.display = 'block';
+    if (!sel.value) sel.value = '私用';
+  } else {
+    wrap.style.display = 'none';
+    sel.value = '';
+  }
+}
+
+function clearDraftDate(id) {
+  document.getElementById('drf-date-' + id).value = '';
+  onDraftDateChange(id);
 }
 
 function openSupplementModal(draftId, fieldName) {
@@ -1077,14 +1478,14 @@ async function confirmDraftItem(id, eventMemo) {
     showToast('「予定」として登録する場合は実施日を選択してください');
     return;
   }
-  // 確認画面では日付のみ指定しているため、確実に終日予定（is_all_day: true）として渡す
+  const calVal = evDate ? (document.getElementById('drf-cal-' + id).value || '私用') : '';
   const finalData = {
     category: cat,
     summary_text: document.getElementById('drf-text-' + id).value.trim(),
     target: document.getElementById('drf-target-' + id).value,
     priority: document.getElementById('drf-prio-' + id).value,
     event_date: evDate,
-    calendar_type: document.getElementById('drf-cal-' + id).value,
+    calendar_type: calVal,
     is_all_day: true,
     start_time: '',
     end_time: '',
@@ -1122,7 +1523,7 @@ function renderIdeas() {
     <div class="card">
       <div class="card-header">
         <div class="badges">
-          <span class="badge ${i['状態']==='検討中'?'b-status-未対応':'b-status-ok'}">${esc(i['状態'])}</span>
+          <span class="badge ${i['状態']==='検討中'?'b-status-待ち':'b-status-ok'}">${esc(i['状態'])}</span>
           <span class="badge b-meeting">${esc(i['発生源'])}</span>
         </div>
         <span class="card-meta">${esc(String(i['登録日時']).slice(5, 16))}</span>
@@ -1168,8 +1569,28 @@ async function runEfficiencyAnalysis() {
 }
 
 // ==========================================
-// 予定直接登録・統計・ログ
+// 予定直接登録（日付入力後にデフォルト「私用カレンダー」を表示）
 // ==========================================
+function onEvDateChange() {
+  const hasDate = !!document.getElementById('ev-date').value;
+  const wrap = document.getElementById('ev-cal-wrap');
+  if (hasDate) {
+    wrap.style.display = 'block';
+    state.evCalType = '私用';
+    document.querySelectorAll('#ev-cal-type .opt-btn').forEach(b => {
+      b.classList.toggle('selected', b.dataset.val === '私用');
+    });
+  } else {
+    wrap.style.display = 'none';
+    state.evCalType = '';
+  }
+}
+
+function clearEvDate() {
+  document.getElementById('ev-date').value = '';
+  onEvDateChange();
+}
+
 function toggleTimeInputs() {
   const isAllDay = document.getElementById('ev-allday').checked;
   document.getElementById('ev-time-wrap').style.display = isAllDay ? 'none' : 'grid';
@@ -1191,7 +1612,7 @@ async function submitDirectEvent() {
   showToast('カレンダー連携中...');
   try {
     const res = await callApi('createDirectEvent', {
-      calendar_type: state.evCalType,
+      calendar_type: state.evCalType || '私用',
       title, event_date: date, is_all_day: isAllDay,
       start_time: startTime,
       end_time: endTime,
@@ -1199,6 +1620,7 @@ async function submitDirectEvent() {
     });
     document.getElementById('ev-title').value = '';
     document.getElementById('ev-memo').value = '';
+    clearEvDate();
     await loadDashboard();
     showToast(`✅ ${res.status}`);
   } catch (e) { showToast('エラー: ' + e.message, 4000); }
