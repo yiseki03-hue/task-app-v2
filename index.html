@@ -260,7 +260,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.15</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.16</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -360,9 +360,10 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="clearInputTimes()">✕ クリア</button>
           </div>
         </div>
-        <label class="field-label">登録先カレンダー</label>
+        <label class="field-label">カレンダー登録（デフォルト：登録しない）</label>
         <div class="option-grid" id="hint-cal-type">
-          <button type="button" class="opt-btn selected" data-val="私用" onclick="selectOpt('hint-cal-type', this, '私用')">私用カレンダー</button>
+          <button type="button" class="opt-btn selected" data-val="" onclick="selectOpt('hint-cal-type', this, '')">登録しない</button>
+          <button type="button" class="opt-btn" data-val="私用" onclick="selectOpt('hint-cal-type', this, '私用')">私用カレンダー</button>
           <button type="button" class="opt-btn" data-val="公用" onclick="selectOpt('hint-cal-type', this, '公用')">公用（会社カレンダー）</button>
         </div>
       </div>
@@ -411,9 +412,10 @@
           <input type="time" id="ev-end" value="" aria-label="終了時間">
           <button type="button" class="btn btn-outline btn-sm" onclick="clearEvTimes()">✕ クリア</button>
         </div>
-        <label class="field-label">登録先カレンダー</label>
+        <label class="field-label">カレンダー登録（デフォルト：登録しない）</label>
         <div class="option-grid" id="ev-cal-type">
-          <button type="button" class="opt-btn selected" data-val="私用" onclick="selectOpt('ev-cal-type', this, '私用')">私用カレンダー</button>
+          <button type="button" class="opt-btn selected" data-val="" onclick="selectOpt('ev-cal-type', this, '')">登録しない</button>
+          <button type="button" class="opt-btn" data-val="私用" onclick="selectOpt('ev-cal-type', this, '私用')">私用カレンダー</button>
           <button type="button" class="opt-btn" data-val="公用" onclick="selectOpt('ev-cal-type', this, '公用')">公用（会社カレンダー）</button>
         </div>
       </div>
@@ -560,8 +562,9 @@
     </div>
 
     <div id="edit-cal-wrap" style="display:none; margin-top:6px;">
-      <label class="field-label">カレンダー登録先（新規/変更日付をカレンダーへ連携する場合）</label>
+      <label class="field-label">カレンダー登録（デフォルト：登録しない）</label>
       <select id="edit-task-cal">
+        <option value="" selected>登録しない</option>
         <option value="私用">私用カレンダー</option>
         <option value="公用">公用（会社カレンダー）</option>
       </select>
@@ -764,6 +767,27 @@ async function loadDashboard() {
   }
 }
 
+function formatDateYMD(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (!s) return '';
+  // 純粋な YYYY-MM-DD（タイムゾーン情報なし）はそのまま返す
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  // UTC ISO文字列（例: 2026-12-19T15:00:00.000Z）は端末のローカルタイムゾーン(JST)で年月日を復元
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  const m2 = s.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (m2) {
+    return `${m2[1]}-${m2[2].padStart(2, '0')}-${m2[3].padStart(2, '0')}`;
+  }
+  return '';
+}
+
 function normalizeStatus(st) {
   return st === '対応中' ? '待ち' : (st || '未対応');
 }
@@ -793,7 +817,7 @@ function renderTasks() {
     const id = t['タスクID'];
     const isUrgent = t['優先度'] === '緊急';
     const st = normalizeStatus(t['状態']);
-    const deadline = t['締切日'] ? String(t['締切日']).slice(0, 10) : '';
+    const deadline = formatDateYMD(t['締切日']);
     const meetingLabel = getShortTarget(t);
 
     const leftActionLabel = st === '未対応' ? '⏳ 待ちにする' : '↩ 未対応に戻す';
@@ -1151,7 +1175,7 @@ function openEditTaskModal(taskId) {
   if (!task) return;
 
   const st = normalizeStatus(task['状態']);
-  const deadline = task['締切日'] ? String(task['締切日']).slice(0, 10) : '';
+  const deadline = formatDateYMD(task['締切日']);
 
   document.getElementById('edit-task-id').value = task['タスクID'];
   document.getElementById('edit-task-content').value = task['内容'] || '';
@@ -1183,14 +1207,13 @@ function openEditTaskModal(taskId) {
 function onEditDateChange() {
   const d = document.getElementById('edit-task-date').value;
   const wrap = document.getElementById('edit-cal-wrap');
+  const sel = document.getElementById('edit-task-cal');
   if (d) {
     wrap.style.display = 'block';
-    if (!document.getElementById('edit-task-cal').value) {
-      document.getElementById('edit-task-cal').value = '私用';
-    }
+    sel.value = ''; // デフォルトは「登録しない」
   } else {
     wrap.style.display = 'none';
-    document.getElementById('edit-task-cal').value = '私用';
+    sel.value = '';
   }
 }
 
@@ -1205,7 +1228,7 @@ async function saveEditedTask() {
   const target = document.getElementById('edit-task-target').value;
   const priority = document.getElementById('edit-task-priority').value;
   const newDate = document.getElementById('edit-task-date').value || '';
-  const calType = newDate ? (document.getElementById('edit-task-cal').value || '私用') : '';
+  const calType = newDate ? (document.getElementById('edit-task-cal').value || '') : '';
 
   if (!content) {
     showToast('タスク内容を入力してください');
@@ -1223,7 +1246,7 @@ async function saveEditedTask() {
       priority,
       deadline: newDate,
       calendar_type: calType,
-      syncCalendar: Boolean(newDate && newDate !== state.editOrigDate)
+      syncCalendar: Boolean(newDate && (calType === '私用' || calType === '公用'))
     });
     await loadDashboard();
     showToast('✅ タスクを更新しました');
@@ -1283,10 +1306,10 @@ function onInputDateChange() {
   if (hasDate) {
     wrap.style.display = 'block';
     timeWrap.style.display = (state.hints.category === '予定') ? 'block' : 'none';
-    if (!state.hints.calendar_type) {
-      state.hints.calendar_type = '私用';
+    if (state.hints.calendar_type !== '私用' && state.hints.calendar_type !== '公用') {
+      state.hints.calendar_type = '';
       document.querySelectorAll('#hint-cal-type .opt-btn').forEach(b => {
-        b.classList.toggle('selected', b.dataset.val === '私用');
+        b.classList.toggle('selected', b.dataset.val === '');
       });
     }
   } else {
@@ -1294,6 +1317,9 @@ function onInputDateChange() {
     timeWrap.style.display = 'none';
     clearInputTimes();
     state.hints.calendar_type = '';
+    document.querySelectorAll('#hint-cal-type .opt-btn').forEach(b => {
+      b.classList.toggle('selected', b.dataset.val === '');
+    });
   }
 }
 
@@ -1382,7 +1408,7 @@ async function submitDirectItem() {
     is_all_day: timeCheck.isAllDay,
     start_time: timeCheck.startTime,
     end_time: timeCheck.endTime,
-    calendar_type: evDate ? (state.hints.calendar_type || '私用') : '',
+    calendar_type: evDate ? (state.hints.calendar_type || '') : '',
     imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
     imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
   };
@@ -1432,7 +1458,7 @@ async function executeAiSend() {
     category: state.hints.category,
     target: state.hints.target,
     priority: state.hints.priority,
-    calendar_type: manualDate ? (state.hints.calendar_type || '私用') : '',
+    calendar_type: manualDate ? (state.hints.calendar_type || '') : '',
     event_date: manualDate,
     is_all_day: timeCheck.isAllDay,
     start_time: timeCheck.startTime,
@@ -1505,8 +1531,8 @@ function renderDrafts() {
 
     const cat = prop.category || 'タスク';
     const summary = st === 'NG退避(手動待ち)' ? (d['生テキスト'] || '') : (prop.summary_text || d['生テキスト'] || '');
-    const initDate = prop.event_date ? String(prop.event_date).slice(0, 10) : '';
-    const initCal = initDate ? (prop.calendar_type || '私用') : '';
+    const initDate = formatDateYMD(prop.event_date);
+    const initCal = (initDate && (prop.calendar_type === '私用' || prop.calendar_type === '公用')) ? prop.calendar_type : '';
     const initStart = (prop.start_time && String(prop.start_time).includes(':')) ? String(prop.start_time).slice(0, 5) : '';
     const initEnd = (prop.end_time && String(prop.end_time).includes(':')) ? String(prop.end_time).slice(0, 5) : '';
 
@@ -1575,9 +1601,9 @@ function renderDrafts() {
             <input type="time" id="drf-end-${id}" value="${esc(initEnd)}">
             <button type="button" class="btn btn-outline btn-sm" onclick="clearDraftTimes('${id}')">✕ クリア</button>
           </div>
-          <label class="field-label">登録先カレンダー</label>
+          <label class="field-label">カレンダー登録（デフォルト：登録しない）</label>
           <select id="drf-cal-${id}">
-            <option value="" ${!initCal?'selected':''}></option>
+            <option value="" ${!initCal?'selected':''}>登録しない</option>
             <option value="私用" ${initCal==='私用'?'selected':''}>私用カレンダー</option>
             <option value="公用" ${initCal==='公用'?'selected':''}>公用（会社カレンダー）</option>
           </select>
@@ -1597,7 +1623,7 @@ function onDraftDateChange(id) {
   const sel = document.getElementById('drf-cal-' + id);
   if (d) {
     wrap.style.display = 'block';
-    if (!sel.value) sel.value = '私用';
+    sel.value = ''; // デフォルトは「登録しない」
   } else {
     wrap.style.display = 'none';
     sel.value = '';
@@ -1656,7 +1682,7 @@ async function confirmDraftItem(id, eventMemo) {
     showToast(timeCheck.message, 3500);
     return;
   }
-  const calVal = evDate ? (document.getElementById('drf-cal-' + id).value || '私用') : '';
+  const calVal = evDate ? (document.getElementById('drf-cal-' + id).value || '') : '';
   const finalData = {
     category: cat,
     summary_text: document.getElementById('drf-text-' + id).value.trim(),
@@ -1782,13 +1808,16 @@ function onEvDateChange() {
   const wrap = document.getElementById('ev-cal-wrap');
   if (hasDate) {
     wrap.style.display = 'block';
-    state.evCalType = '私用';
+    state.evCalType = '';
     document.querySelectorAll('#ev-cal-type .opt-btn').forEach(b => {
-      b.classList.toggle('selected', b.dataset.val === '私用');
+      b.classList.toggle('selected', b.dataset.val === '');
     });
   } else {
     wrap.style.display = 'none';
     state.evCalType = '';
+    document.querySelectorAll('#ev-cal-type .opt-btn').forEach(b => {
+      b.classList.toggle('selected', b.dataset.val === '');
+    });
   }
 }
 
@@ -1819,7 +1848,7 @@ async function submitDirectEvent() {
   showToast('カレンダー連携中...');
   try {
     const res = await callApi('createDirectEvent', {
-      calendar_type: state.evCalType || '私用',
+      calendar_type: state.evCalType || '',
       title, event_date: date, is_all_day: timeCheck.isAllDay,
       start_time: timeCheck.startTime,
       end_time: timeCheck.endTime,
@@ -1855,7 +1884,7 @@ function renderEventsAndStats() {
         <strong>${esc(e['タイトル'])}</strong>
         <span class="badge b-meeting">${esc(e['カレンダー種別'])}</span>
       </div>
-      <div class="card-meta">${esc(String(e['実施日']).slice(0,10))} ｜ ${esc(e['連携ステータス'])}
+      <div class="card-meta">${esc(formatDateYMD(e['実施日']))} ｜ ${esc(e['連携ステータス'])}
         ${e['ワンクリックURL'] ? ` ｜ <a href="${esc(e['ワンクリックURL'])}" target="_blank">カレンダー登録URL</a>` : ''}
       </div>
     </div>`).join('');
