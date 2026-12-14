@@ -244,7 +244,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.10</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.11</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -351,8 +351,16 @@
         <button type="button" class="btn btn-outline btn-sm" onclick="clearInputDate()">✕ 日付削除</button>
       </div>
 
-      <!-- 日付入力時のみ表示し、デフォルト「私用カレンダー」を表示 -->
+      <!-- 日付入力時のみ表示し、デフォルト「私用カレンダー」＋任意の時間指定欄を表示 -->
       <div id="input-cal-wrap" style="display:none; margin-top:6px;">
+        <div id="input-time-wrap" style="display:none; margin-bottom:6px;">
+          <label class="field-label">開始時間・終了時間（任意・両方入力で時間指定予定／空欄は終日予定）</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; align-items:center;">
+            <input type="time" id="manual-start" value="" aria-label="開始時間">
+            <input type="time" id="manual-end" value="" aria-label="終了時間">
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearInputTimes()">✕ クリア</button>
+          </div>
+        </div>
         <label class="field-label">登録先カレンダー</label>
         <div class="option-grid" id="hint-cal-type">
           <button type="button" class="opt-btn selected" data-val="私用" onclick="selectOpt('hint-cal-type', this, '私用')">私用カレンダー</button>
@@ -396,20 +404,19 @@
         <input type="date" id="ev-date" value="" onchange="onEvDateChange()">
         <button type="button" class="btn btn-outline btn-sm" onclick="clearEvDate()">✕ 削除</button>
       </div>
-      <!-- 日付入力時のみ表示し、デフォルト「私用カレンダー」を表示 -->
+      <!-- 日付入力時のみ表示し、デフォルト「私用カレンダー」＋任意の時間指定欄を表示 -->
       <div id="ev-cal-wrap" style="display:none; margin-top:6px;">
+        <label class="field-label">開始時間・終了時間（任意・両方入力で時間指定予定／空欄は終日予定）</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; align-items:center; margin-bottom:6px;">
+          <input type="time" id="ev-start" value="" aria-label="開始時間">
+          <input type="time" id="ev-end" value="" aria-label="終了時間">
+          <button type="button" class="btn btn-outline btn-sm" onclick="clearEvTimes()">✕ クリア</button>
+        </div>
         <label class="field-label">登録先カレンダー</label>
         <div class="option-grid" id="ev-cal-type">
           <button type="button" class="opt-btn selected" data-val="私用" onclick="selectOpt('ev-cal-type', this, '私用')">私用カレンダー</button>
           <button type="button" class="opt-btn" data-val="公用" onclick="selectOpt('ev-cal-type', this, '公用')">公用（会社カレンダー）</button>
         </div>
-      </div>
-      <label class="field-label" style="display:flex; align-items:center; gap:8px; margin-top:10px;">
-        <input type="checkbox" id="ev-allday" checked onchange="toggleTimeInputs()" style="width:auto;"> 終日予定（基本）
-      </label>
-      <div id="ev-time-wrap" style="display:none; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-        <div><label class="field-label">開始時刻</label><input type="time" id="ev-start" value="09:00"></div>
-        <div><label class="field-label">終了時刻</label><input type="time" id="ev-end" value="10:00"></div>
       </div>
       <label class="field-label">詳細メモ（任意）</label>
       <input type="text" id="ev-memo" placeholder="場所や議題など">
@@ -1038,6 +1045,7 @@ function selectOpt(groupId, btn, val) {
   if (groupId === 'hint-category') {
     state.hints.category = val;
     document.getElementById('task-attr-wrap').style.display = (val === 'タスク') ? 'block' : 'none';
+    onInputDateChange();
   }
   if (groupId === 'hint-target') state.hints.target = val;
   if (groupId === 'hint-priority') state.hints.priority = val;
@@ -1046,17 +1054,41 @@ function selectOpt(groupId, btn, val) {
   if (groupId === 'edit-status-group') state.editStatus = val;
 }
 
+function clearInputTimes() {
+  document.getElementById('manual-start').value = '';
+  document.getElementById('manual-end').value = '';
+}
+
+function validateTimeRange(startTime, endTime) {
+  if (!startTime && !endTime) {
+    return { valid: true, isAllDay: true, startTime: '', endTime: '' };
+  }
+  if ((startTime && !endTime) || (!startTime && endTime)) {
+    return { valid: false, message: '時間指定にする場合は開始時間と終了時間の両方を入力してください（終日の場合は両方クリアしてください）' };
+  }
+  if (endTime <= startTime) {
+    return { valid: false, message: '終了時間は開始時間より後の時間を指定してください' };
+  }
+  return { valid: true, isAllDay: false, startTime, endTime };
+}
+
 function onInputDateChange() {
   const hasDate = !!document.getElementById('manual-date').value;
   const wrap = document.getElementById('input-cal-wrap');
+  const timeWrap = document.getElementById('input-time-wrap');
   if (hasDate) {
     wrap.style.display = 'block';
-    state.hints.calendar_type = '私用';
-    document.querySelectorAll('#hint-cal-type .opt-btn').forEach(b => {
-      b.classList.toggle('selected', b.dataset.val === '私用');
-    });
+    timeWrap.style.display = (state.hints.category === '予定') ? 'block' : 'none';
+    if (!state.hints.calendar_type) {
+      state.hints.calendar_type = '私用';
+      document.querySelectorAll('#hint-cal-type .opt-btn').forEach(b => {
+        b.classList.toggle('selected', b.dataset.val === '私用');
+      });
+    }
   } else {
     wrap.style.display = 'none';
+    timeWrap.style.display = 'none';
+    clearInputTimes();
     state.hints.calendar_type = '';
   }
 }
@@ -1080,6 +1112,7 @@ function clearPhotoSelection() {
 function resetInputForm() {
   document.getElementById('manual-text').value = '';
   document.getElementById('manual-date').value = '';
+  clearInputTimes();
   document.getElementById('voice-text').value = '';
   document.getElementById('photo-memo').value = '';
   clearPhotoSelection();
@@ -1119,6 +1152,8 @@ function handlePhotoSelect(e) {
 async function submitDirectItem() {
   const text = getCurrentInputText();
   const evDate = document.getElementById('manual-date').value || '';
+  const startRaw = (state.hints.category === '予定' && evDate) ? (document.getElementById('manual-start').value || '') : '';
+  const endRaw = (state.hints.category === '予定' && evDate) ? (document.getElementById('manual-end').value || '') : '';
 
   if (!text) {
     showToast(state.inputMode === '写真' ? 'タイトル／補足メモを入力してください' : '内容を入力してください');
@@ -1129,6 +1164,12 @@ async function submitDirectItem() {
     return;
   }
 
+  const timeCheck = validateTimeRange(startRaw, endRaw);
+  if (!timeCheck.valid) {
+    showToast(timeCheck.message, 3500);
+    return;
+  }
+
   const payload = {
     inputType: state.inputMode,
     content: text,
@@ -1136,6 +1177,9 @@ async function submitDirectItem() {
     target: state.hints.target || '自己',
     priority: state.hints.priority || 'TODO',
     event_date: evDate,
+    is_all_day: timeCheck.isAllDay,
+    start_time: timeCheck.startTime,
+    end_time: timeCheck.endTime,
     calendar_type: evDate ? (state.hints.calendar_type || '私用') : '',
     imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
     imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
@@ -1175,12 +1219,22 @@ function handleAiSubmitClick() {
 async function executeAiSend() {
   closeModal('modal-confidential');
   const manualDate = document.getElementById('manual-date').value || '';
+  const startRaw = (state.hints.category === '予定' && manualDate) ? (document.getElementById('manual-start').value || '') : '';
+  const endRaw = (state.hints.category === '予定' && manualDate) ? (document.getElementById('manual-end').value || '') : '';
+  const timeCheck = validateTimeRange(startRaw, endRaw);
+  if (!timeCheck.valid) {
+    showToast(timeCheck.message, 3500);
+    return;
+  }
   const hintsObj = {
     category: state.hints.category,
     target: state.hints.target,
     priority: state.hints.priority,
     calendar_type: manualDate ? (state.hints.calendar_type || '私用') : '',
-    event_date: manualDate
+    event_date: manualDate,
+    is_all_day: timeCheck.isAllDay,
+    start_time: timeCheck.startTime,
+    end_time: timeCheck.endTime
   };
 
   const payload = {
@@ -1205,11 +1259,17 @@ async function executeAiSend() {
 }
 
 // ==========================================
-// 音声入力エンジン（連続認識＋起動タイムアウト監視＋クールダウン保護）
+// 音声入力エンジン（単一インスタンス再利用 ＋ continuous=false ＋ 2回目無音時自動キーボード誘導）
 // ==========================================
-let recognition = null;
-let voiceState = 'IDLE'; // 'IDLE' | 'STARTING' | 'RECORDING' | 'COOLDOWN'
-let watchdogTimer = null;
+let sharedRecognition = null;
+let isVoiceListening = false;
+let voiceSessionCtx = {
+  targetEl: null,
+  btnEl: null,
+  statusEl: null,
+  baseText: '',
+  gotText: false
+};
 
 function focusKeyboardMic(targetInputId) {
   const el = document.getElementById(targetInputId);
@@ -1223,130 +1283,106 @@ function focusKeyboardMic(targetInputId) {
   try { el.setSelectionRange(len, len); } catch (e) {}
 }
 
-function toggleVoiceInput(targetInputId, btnId, statusId) {
+function getSharedSpeechRecognition() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return null;
+  if (sharedRecognition) return sharedRecognition;
+
+  // iOS WebKitでは2個目以降のインスタンス生成時にマイク入力がルーティングされず無音になるため、1つを永久再利用する
+  const rec = new SpeechRec();
+  rec.lang = 'ja-JP';
+  rec.interimResults = true;
+  rec.continuous = false; // iOS Safari正式対応モード
+  rec.maxAlternatives = 1;
+
+  rec.onstart = () => {
+    isVoiceListening = true;
+    if (voiceSessionCtx.btnEl) voiceSessionCtx.btnEl.classList.add('recording');
+    if (voiceSessionCtx.statusEl) {
+      voiceSessionCtx.statusEl.textContent = '🔴 聞き取り中... 話し終えると自動追記されます';
+    }
+  };
+
+  rec.onresult = (event) => {
+    let transcript = '';
+    for (let i = 0; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    const clean = transcript.trim();
+    if (clean && voiceSessionCtx.targetEl) {
+      voiceSessionCtx.gotText = true;
+      const base = voiceSessionCtx.baseText;
+      voiceSessionCtx.targetEl.value = base ? (base + ' ' + clean) : clean;
+    }
+  };
+
+  rec.onerror = (e) => {
+    isVoiceListening = false;
+    if (voiceSessionCtx.btnEl) voiceSessionCtx.btnEl.classList.remove('recording');
+    if (!voiceSessionCtx.statusEl) return;
+
+    if (e.error === 'no-speech') {
+      voiceSessionCtx.statusEl.textContent = '音声が検出されませんでした。もう一度押すか「キーボード🎤で追記」をお使いください';
+    } else if (e.error === 'aborted' || e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      voiceSessionCtx.statusEl.innerHTML = 'ℹ️ ブラウザのマイク制限が働いたため入力欄を開きました。<br><strong>キーボード右下の 🎤 で続けて追記してください。</strong>';
+      if (voiceSessionCtx.targetEl) focusKeyboardMic(voiceSessionCtx.targetEl.id);
+    } else {
+      voiceSessionCtx.statusEl.textContent = '音声エラー(' + e.error + ')：「キーボード🎤で追記」も利用できます';
+    }
+  };
+
+  rec.onend = () => {
+    const wasListening = isVoiceListening;
+    isVoiceListening = false;
+    if (voiceSessionCtx.btnEl) voiceSessionCtx.btnEl.classList.remove('recording');
+    if (!voiceSessionCtx.statusEl) return;
+
+    if (voiceSessionCtx.gotText) {
+      voiceSessionCtx.statusEl.textContent = '✅ 追記しました。続ける場合は再度マイク（またはキーボード🎤）を押してください';
+    } else if (wasListening) {
+      // iOS PWA等でonstart後に無音でonendとなった場合は、即座にキーボードマイクへ引き継ぐ
+      voiceSessionCtx.statusEl.innerHTML = 'ℹ️ 連続音声はキーボード側のマイクが安定します。<br><strong>下の入力欄を開いたので、キーボード右下の 🎤 で追記してください。</strong>';
+      if (voiceSessionCtx.targetEl) focusKeyboardMic(voiceSessionCtx.targetEl.id);
+    }
+  };
+
+  sharedRecognition = rec;
+  return rec;
+}
+
+function toggleVoiceInput(targetInputId, btnId, statusId) {
   const btn = document.getElementById(btnId);
   const statusEl = document.getElementById(statusId);
   const targetEl = document.getElementById(targetInputId);
+  const rec = getSharedSpeechRecognition();
 
-  if (!SpeechRec) {
+  if (!rec) {
     statusEl.textContent = '下の入力欄を開いたので、キーボードの 🎤 で入力してください';
     focusKeyboardMic(targetInputId);
     return;
   }
 
-  // 録音中または起動中に押された場合は手動停止して確定
-  if (voiceState === 'RECORDING' || voiceState === 'STARTING') {
-    clearTimeout(watchdogTimer);
-    if (recognition) {
-      try { recognition.stop(); } catch (e) {}
-    }
+  // 聞き取り中に再度押された場合は停止
+  if (isVoiceListening) {
+    try { rec.stop(); } catch (e) {}
     return;
   }
 
-  // OS音声セッション解放直後の連打保護
-  if (voiceState === 'COOLDOWN') {
-    statusEl.textContent = '⏳ マイク準備中です。0.5秒後にもう一度押してください';
-    return;
-  }
-
-  // 新規セッション開始
-  recognition = null;
-  voiceState = 'STARTING';
-  btn.classList.add('recording');
-  statusEl.textContent = '⏳ マイク起動中...';
-
-  const baseText = targetEl.value.trim();
-  let committedText = '';
-  let interimText = '';
-  let hasStarted = false;
-
-  const rec = new SpeechRec();
-  rec.lang = 'ja-JP';
-  rec.interimResults = true;
-  rec.continuous = true; // 言葉の間が空いても切れにくくし、停止タップまで連続追記
-  rec.maxAlternatives = 1;
-  recognition = rec;
-
-  // 1.3秒以内にonstartが発火しない（OS側ハングアップ）場合は強制リセットしてキーボードマイクへ誘導
-  clearTimeout(watchdogTimer);
-  watchdogTimer = setTimeout(() => {
-    if (voiceState === 'STARTING' && !hasStarted) {
-      try { rec.abort(); } catch (e) {}
-      recognition = null;
-      voiceState = 'IDLE';
-      btn.classList.remove('recording');
-      statusEl.innerHTML = 'ℹ️ ブラウザのマイクが応答しないため入力欄を開きました。<br><strong>キーボード右下の 🎤 で連続追記できます。</strong>';
-      focusKeyboardMic(targetInputId);
-    }
-  }, 1300);
-
-  rec.onstart = () => {
-    hasStarted = true;
-    clearTimeout(watchdogTimer);
-    voiceState = 'RECORDING';
-    btn.classList.add('recording');
-    statusEl.textContent = '🔴 聞き取り中... 話し終えたらマイクを押して確定';
+  voiceSessionCtx = {
+    targetEl,
+    btnEl: btn,
+    statusEl,
+    baseText: targetEl.value.trim(),
+    gotText: false
   };
 
-  rec.onresult = (event) => {
-    committedText = '';
-    interimText = '';
-    for (let i = 0; i < event.results.length; i++) {
-      const piece = event.results[i][0].transcript;
-      if (event.results[i].isFinal) {
-        committedText += piece;
-      } else {
-        interimText += piece;
-      }
-    }
-    const combinedSpeech = (committedText + interimText).trim();
-    if (combinedSpeech) {
-      targetEl.value = baseText ? (baseText + ' ' + combinedSpeech) : combinedSpeech;
-    }
-  };
-
-  rec.onerror = (e) => {
-    clearTimeout(watchdogTimer);
-    btn.classList.remove('recording');
-    recognition = null;
-    voiceState = 'COOLDOWN';
-    setTimeout(() => { if (voiceState === 'COOLDOWN') voiceState = 'IDLE'; }, 500);
-
-    if (e.error === 'no-speech') {
-      statusEl.textContent = '音声が検出されませんでした。もう一度押して話してください';
-    } else if (e.error === 'aborted' || e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      statusEl.innerHTML = 'ℹ️ iPhoneのOS仕様により連続起動が制限されました。<br><strong>下の枠を開いたので、キーボード右下の 🎤 で続けて追記してください。</strong>';
-      focusKeyboardMic(targetInputId);
-    } else {
-      statusEl.textContent = '音声エラー(' + e.error + ')：キーボードの 🎤 でも追記できます';
-    }
-  };
-
-  rec.onend = () => {
-    clearTimeout(watchdogTimer);
-    btn.classList.remove('recording');
-    recognition = null;
-    // OS側がマイク占有を解放するためのクールダウン（500ms）
-    voiceState = 'COOLDOWN';
-    setTimeout(() => { if (voiceState === 'COOLDOWN') voiceState = 'IDLE'; }, 500);
-
-    const added = (committedText + interimText).trim();
-    if (added) {
-      statusEl.textContent = '✅ 追記しました（続ける場合は再度マイク または キーボード🎤）';
-    } else if (hasStarted) {
-      statusEl.textContent = '認識テキストはありませんでした。もう一度押してください';
-    }
-  };
-
+  // タップイベント内で同期的にstart()を呼び出す
   try {
     rec.start();
   } catch (err) {
-    clearTimeout(watchdogTimer);
+    isVoiceListening = false;
     btn.classList.remove('recording');
-    recognition = null;
-    voiceState = 'IDLE';
-    statusEl.innerHTML = 'ℹ️ <strong>キーボード右下の 🎤 で続けて追記してください。</strong>';
+    statusEl.innerHTML = 'ℹ️ <strong>下の入力欄を開いたので、キーボード右下の 🎤 で続けて追記してください。</strong>';
     focusKeyboardMic(targetInputId);
   }
 }
@@ -1398,6 +1434,8 @@ function renderDrafts() {
     const summary = st === 'NG退避(手動待ち)' ? (d['生テキスト'] || '') : (prop.summary_text || d['生テキスト'] || '');
     const initDate = prop.event_date ? String(prop.event_date).slice(0, 10) : '';
     const initCal = initDate ? (prop.calendar_type || '私用') : '';
+    const initStart = (prop.start_time && String(prop.start_time).includes(':')) ? String(prop.start_time).slice(0, 5) : '';
+    const initEnd = (prop.end_time && String(prop.end_time).includes(':')) ? String(prop.end_time).slice(0, 5) : '';
 
     return `
       <div class="card">
@@ -1458,6 +1496,12 @@ function renderDrafts() {
         </div>
 
         <div id="drf-cal-wrap-${id}" style="margin-top:6px; display:${initDate ? 'block' : 'none'};">
+          <label class="field-label">開始時間・終了時間（予定時任意・両方入力で時間指定／空欄は終日）</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; align-items:center; margin-bottom:6px;">
+            <input type="time" id="drf-start-${id}" value="${esc(initStart)}">
+            <input type="time" id="drf-end-${id}" value="${esc(initEnd)}">
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearDraftTimes('${id}')">✕ クリア</button>
+          </div>
           <label class="field-label">登録先カレンダー</label>
           <select id="drf-cal-${id}">
             <option value="" ${!initCal?'selected':''}></option>
@@ -1487,8 +1531,16 @@ function onDraftDateChange(id) {
   }
 }
 
+function clearDraftTimes(id) {
+  const s = document.getElementById('drf-start-' + id);
+  const e = document.getElementById('drf-end-' + id);
+  if (s) s.value = '';
+  if (e) e.value = '';
+}
+
 function clearDraftDate(id) {
   document.getElementById('drf-date-' + id).value = '';
+  clearDraftTimes(id);
   onDraftDateChange(id);
 }
 
@@ -1522,6 +1574,13 @@ async function confirmDraftItem(id, eventMemo) {
     showToast('「予定」として登録する場合は実施日を選択してください');
     return;
   }
+  const startRaw = evDate ? (document.getElementById('drf-start-' + id)?.value || '') : '';
+  const endRaw = evDate ? (document.getElementById('drf-end-' + id)?.value || '') : '';
+  const timeCheck = validateTimeRange(startRaw, endRaw);
+  if (!timeCheck.valid) {
+    showToast(timeCheck.message, 3500);
+    return;
+  }
   const calVal = evDate ? (document.getElementById('drf-cal-' + id).value || '私用') : '';
   const finalData = {
     category: cat,
@@ -1530,9 +1589,9 @@ async function confirmDraftItem(id, eventMemo) {
     priority: document.getElementById('drf-prio-' + id).value,
     event_date: evDate,
     calendar_type: calVal,
-    is_all_day: true,
-    start_time: '',
-    end_time: '',
+    is_all_day: timeCheck.isAllDay,
+    start_time: timeCheck.startTime,
+    end_time: timeCheck.endTime,
     event_memo: eventMemo
   };
   if (!finalData.summary_text) { showToast('内容が空です'); return; }
@@ -1658,26 +1717,27 @@ function onEvDateChange() {
   }
 }
 
-function clearEvDate() {
-  document.getElementById('ev-date').value = '';
-  onEvDateChange();
+function clearEvTimes() {
+  document.getElementById('ev-start').value = '';
+  document.getElementById('ev-end').value = '';
 }
 
-function toggleTimeInputs() {
-  const isAllDay = document.getElementById('ev-allday').checked;
-  document.getElementById('ev-time-wrap').style.display = isAllDay ? 'none' : 'grid';
+function clearEvDate() {
+  document.getElementById('ev-date').value = '';
+  clearEvTimes();
+  onEvDateChange();
 }
 
 async function submitDirectEvent() {
   const title = document.getElementById('ev-title').value.trim();
   const date = document.getElementById('ev-date').value;
   if (!title || !date) { showToast('タイトルと実施日は必須です'); return; }
-  const isAllDay = document.getElementById('ev-allday').checked;
-  const startTime = isAllDay ? '' : document.getElementById('ev-start').value;
-  const endTime = isAllDay ? '' : document.getElementById('ev-end').value;
+  const startRaw = document.getElementById('ev-start').value || '';
+  const endRaw = document.getElementById('ev-end').value || '';
 
-  if (!isAllDay && startTime && endTime && endTime <= startTime) {
-    showToast('終了時刻は開始時刻より後の時間を指定してください');
+  const timeCheck = validateTimeRange(startRaw, endRaw);
+  if (!timeCheck.valid) {
+    showToast(timeCheck.message, 3500);
     return;
   }
 
@@ -1685,9 +1745,9 @@ async function submitDirectEvent() {
   try {
     const res = await callApi('createDirectEvent', {
       calendar_type: state.evCalType || '私用',
-      title, event_date: date, is_all_day: isAllDay,
-      start_time: startTime,
-      end_time: endTime,
+      title, event_date: date, is_all_day: timeCheck.isAllDay,
+      start_time: timeCheck.startTime,
+      end_time: timeCheck.endTime,
       event_memo: document.getElementById('ev-memo').value.trim()
     });
     document.getElementById('ev-title').value = '';
