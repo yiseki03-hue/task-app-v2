@@ -75,6 +75,10 @@
   .swipe-wrap {
     position: relative; overflow: hidden; border-radius: 10px; margin-bottom: 7px;
     box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    will-change: transform;
+  }
+  .swipe-wrap.sort-animating {
+    transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1);
   }
   .swipe-bg {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
@@ -102,7 +106,7 @@
   }
   .drag-handle:active { cursor: grabbing; background: #F1F5F9; color: var(--primary); }
   .swipe-wrap.drag-placeholder {
-    opacity: 0.35;
+    opacity: 0.28;
   }
   .swipe-wrap.drag-placeholder .task-card {
     border: 1.5px dashed var(--accent);
@@ -110,8 +114,10 @@
   }
   .drag-ghost {
     position: fixed; z-index: 999; pointer-events: none;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
-    transform: scale(1.02); opacity: 0.96; border-radius: 10px;
+    margin: 0 !important;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.24);
+    opacity: 0.96; border-radius: 10px;
+    will-change: transform;
   }
   .task-main { flex: 1; min-width: 0; }
   .task-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -254,7 +260,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.14</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.15</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -918,84 +924,180 @@ function attachSwipeHandlers() {
 }
 
 // ==========================================
-// 上下ドラッグ＆ドロップ並べ替え制御（スマホタッチ・PCマウス両対応）
+// 上下ドラッグ＆ドロップ並べ替え制御（GPU高速描画・多段一括移動・残像ゼロ版）
 // ==========================================
+let activeDragCleanup = null;
+
+function cleanupDragArtifacts() {
+  document.querySelectorAll('.drag-ghost').forEach(el => el.remove());
+  document.querySelectorAll('.swipe-wrap').forEach(el => {
+    el.classList.remove('drag-placeholder', 'sort-animating');
+    el.style.transform = '';
+  });
+}
+
+window.addEventListener('blur', cleanupDragArtifacts);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cleanupDragArtifacts();
+});
+
 function attachDragSortHandlers() {
   const container = document.getElementById('task-list');
   if (!container) return;
 
   container.querySelectorAll('.drag-handle').forEach(handle => {
+    // iOS Safariでのタッチスクロール割り込みを確実に防止
+    handle.addEventListener('touchmove', e => {
+      e.preventDefault();
+    }, { passive: false });
+
     handle.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
       e.preventDefault();
       e.stopPropagation();
 
+      if (activeDragCleanup) {
+        activeDragCleanup();
+      }
+      cleanupDragArtifacts();
+
+      const items = Array.from(container.querySelectorAll('.swipe-wrap'));
       const sourceWrap = handle.closest('.swipe-wrap');
-      if (!sourceWrap) return;
+      const sourceIndex = items.indexOf(sourceWrap);
+      if (sourceIndex === -1 || items.length <= 1) return;
 
-      const rect = sourceWrap.getBoundingClientRect();
-      const offsetY = e.clientY - rect.top;
+      // 開始時に1回だけ全カードの位置・高さを計測（ドラッグ中のリフローをゼロにする）
+      const rects = items.map(el => el.getBoundingClientRect());
+      const sourceRect = rects[sourceIndex];
+      const slotHeight = sourceRect.height + 7; // カード高さ + margin-bottom(7px)
+      const initialMidYs = rects.map(r => r.top + r.height / 2);
+      const initialSourceMidY = initialMidYs[sourceIndex];
+      const startClientY = e.clientY;
+      const initialScrollY = window.scrollY;
 
-      // 浮遊ゴースト要素を生成
+      // 浮遊ゴースト生成（transformのみで移動させるためtop/leftは初期値固定）
       const ghost = sourceWrap.cloneNode(true);
       ghost.classList.add('drag-ghost');
-      ghost.style.width = rect.width + 'px';
-      ghost.style.left = rect.left + 'px';
-      ghost.style.top = rect.top + 'px';
+      ghost.style.width = sourceRect.width + 'px';
+      ghost.style.left = sourceRect.left + 'px';
+      ghost.style.top = sourceRect.top + 'px';
+      ghost.style.transform = 'translate3d(0, 0, 0) scale(1.02)';
       document.body.appendChild(ghost);
 
       sourceWrap.classList.add('drag-placeholder');
+      items.forEach((el, idx) => {
+        if (idx !== sourceIndex) el.classList.add('sort-animating');
+      });
+
       try { handle.setPointerCapture(e.pointerId); } catch (err) {}
 
-      const initialOrderIds = Array.from(container.querySelectorAll('.swipe-wrap')).map(el => el.dataset.taskId);
+      let targetIndex = sourceIndex;
+      let latestClientY = e.clientY;
+      let rafId = null;
+      let autoScrollRaf = null;
+      let isFinished = false;
 
-      const onPointerMove = moveEv => {
-        moveEv.preventDefault();
-        const ghostTop = moveEv.clientY - offsetY;
-        ghost.style.top = ghostTop + 'px';
+      const updatePositions = () => {
+        rafId = null;
+        if (isFinished) return;
 
-        // 画面上下端付近の自動スクロール補助
-        if (moveEv.clientY < 90) {
-          window.scrollBy(0, -8);
-        } else if (moveEv.clientY > window.innerHeight - 90) {
-          window.scrollBy(0, 8);
+        const dy = latestClientY - startClientY;
+        ghost.style.transform = `translate3d(0, ${dy}px, 0) scale(1.02)`;
+
+        // ページスクロール量を加味した現在のゴースト中心Y座標
+        const scrollDelta = window.scrollY - initialScrollY;
+        const currentGhostMidY = initialSourceMidY + dy + scrollDelta;
+
+        let newTarget = sourceIndex;
+        if (currentGhostMidY > initialSourceMidY) {
+          for (let i = sourceIndex + 1; i < items.length; i++) {
+            if (currentGhostMidY > initialMidYs[i]) {
+              newTarget = i;
+            } else {
+              break;
+            }
+          }
+        } else if (currentGhostMidY < initialSourceMidY) {
+          for (let i = sourceIndex - 1; i >= 0; i--) {
+            if (currentGhostMidY < initialMidYs[i]) {
+              newTarget = i;
+            } else {
+              break;
+            }
+          }
         }
 
-        // 他のカードとの位置比較・リアルタイム入れ替え
-        const siblings = Array.from(container.querySelectorAll('.swipe-wrap:not(.drag-placeholder)'));
-        for (const sib of siblings) {
-          const sibRect = sib.getBoundingClientRect();
-          const sibMidY = sibRect.top + sibRect.height / 2;
-          if (moveEv.clientY < sibMidY && sourceWrap.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_PRECEDING) {
-            container.insertBefore(sourceWrap, sib);
-            break;
-          } else if (moveEv.clientY > sibMidY && sourceWrap.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_FOLLOWING) {
-            container.insertBefore(sourceWrap, sib.nextSibling);
-            break;
+        if (newTarget !== targetIndex) {
+          targetIndex = newTarget;
+          for (let i = 0; i < items.length; i++) {
+            if (i === sourceIndex) continue;
+            let shift = 0;
+            if (sourceIndex < targetIndex && i > sourceIndex && i <= targetIndex) {
+              shift = -slotHeight;
+            } else if (sourceIndex > targetIndex && i >= targetIndex && i < sourceIndex) {
+              shift = slotHeight;
+            }
+            items[i].style.transform = shift !== 0 ? `translate3d(0, ${shift}px, 0)` : '';
           }
         }
       };
 
-      const onPointerUp = async () => {
+      // 画面上下端付近での滑らかな自動スクロール
+      const runAutoScroll = () => {
+        if (isFinished) return;
+        const edgeZone = 85;
+        let scrollStep = 0;
+        if (latestClientY < edgeZone) {
+          scrollStep = -Math.ceil((edgeZone - latestClientY) / 8);
+        } else if (latestClientY > window.innerHeight - edgeZone) {
+          scrollStep = Math.ceil((latestClientY - (window.innerHeight - edgeZone)) / 8);
+        }
+        if (scrollStep !== 0) {
+          window.scrollBy(0, scrollStep);
+          if (!rafId) rafId = requestAnimationFrame(updatePositions);
+        }
+        autoScrollRaf = requestAnimationFrame(runAutoScroll);
+      };
+      autoScrollRaf = requestAnimationFrame(runAutoScroll);
+
+      const onPointerMove = moveEv => {
+        if (isFinished) return;
+        moveEv.preventDefault();
+        latestClientY = moveEv.clientY;
+        if (!rafId) {
+          rafId = requestAnimationFrame(updatePositions);
+        }
+      };
+
+      const finishDrag = async (commitOrder) => {
+        if (isFinished) return;
+        isFinished = true;
+        activeDragCleanup = null;
+
+        if (rafId) cancelAnimationFrame(rafId);
+        if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
+
         handle.removeEventListener('pointermove', onPointerMove);
         handle.removeEventListener('pointerup', onPointerUp);
-        handle.removeEventListener('pointercancel', onPointerUp);
+        handle.removeEventListener('pointercancel', onPointerCancel);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerCancel);
 
-        sourceWrap.classList.remove('drag-placeholder');
-        if (ghost && ghost.parentNode) {
-          ghost.parentNode.removeChild(ghost);
-        }
+        cleanupDragArtifacts();
 
-        const newVisibleIds = Array.from(container.querySelectorAll('.swipe-wrap')).map(el => el.dataset.taskId);
-        const changed = newVisibleIds.some((id, idx) => id !== initialOrderIds[idx]);
-        if (!changed) return;
+        if (!commitOrder || targetIndex === sourceIndex) return;
 
-        // フィルタ表示中であっても全体リストの整合性を保って順序を反映
-        const visibleSet = new Set(newVisibleIds);
+        // 表示中リストの順序を配列上で一括入れ替え
+        const visibleIds = items.map(el => el.dataset.taskId);
+        const [movedId] = visibleIds.splice(sourceIndex, 1);
+        visibleIds.splice(targetIndex, 0, movedId);
+
+        const visibleSet = new Set(visibleIds);
         let ptr = 0;
         const updatedAllTasks = state.dashboard.activeTasks.map(t => {
           if (visibleSet.has(String(t['タスクID']))) {
-            const targetId = newVisibleIds[ptr++];
-            return state.dashboard.activeTasks.find(item => String(item['タスクID']) === targetId);
+            const nextId = visibleIds[ptr++];
+            return state.dashboard.activeTasks.find(item => String(item['タスクID']) === nextId);
           }
           return t;
         });
@@ -1015,9 +1117,15 @@ function attachDragSortHandlers() {
         }
       };
 
+      const onPointerUp = () => finishDrag(true);
+      const onPointerCancel = () => finishDrag(false);
+      activeDragCleanup = () => finishDrag(false);
+
       handle.addEventListener('pointermove', onPointerMove);
       handle.addEventListener('pointerup', onPointerUp);
-      handle.addEventListener('pointercancel', onPointerUp);
+      handle.addEventListener('pointercancel', onPointerCancel);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerCancel);
     });
   });
 }
@@ -1757,6 +1865,7 @@ function renderEventsAndStats() {
 // UIユーティリティ
 // ==========================================
 function switchTab(tabName, btn) {
+  cleanupDragArtifacts();
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('tab-' + tabName).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
