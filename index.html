@@ -86,14 +86,33 @@
 
   .task-card {
     position: relative; background: var(--card); border-radius: 10px;
-    padding: 10px 12px; border: 1px solid var(--border);
+    padding: 10px 12px 10px 6px; border: 1px solid var(--border);
     transition: transform 0.18s ease-out;
     touch-action: pan-y; user-select: none; cursor: pointer;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
   }
   .task-card.dragging { transition: none; }
   .task-card.urgent { border-left: 4px solid var(--danger); }
   .task-card.todo { border-left: 4px solid var(--accent); }
+  .drag-handle {
+    flex: 0 0 26px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    color: #94A3B8; font-size: 16px; letter-spacing: -2px;
+    cursor: grab; touch-action: none; border-radius: 6px;
+  }
+  .drag-handle:active { cursor: grabbing; background: #F1F5F9; color: var(--primary); }
+  .swipe-wrap.drag-placeholder {
+    opacity: 0.35;
+  }
+  .swipe-wrap.drag-placeholder .task-card {
+    border: 1.5px dashed var(--accent);
+    background: #EFF6FF;
+  }
+  .drag-ghost {
+    position: fixed; z-index: 999; pointer-events: none;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    transform: scale(1.02); opacity: 0.96; border-radius: 10px;
+  }
   .task-main { flex: 1; min-width: 0; }
   .task-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 4px; }
   .task-title { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--text); word-break: break-word; }
@@ -235,7 +254,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.13</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.14</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -253,7 +272,7 @@
       <button class="chip" data-meeting="自己" onclick="setMeetingFilter('自己')">自己</button>
     </div>
     <div class="hint-bar">
-      <span>👈 左フリック：待ち切替 ｜ 👉 右フリック：対応済 ｜ タップ：編集</span>
+      <span>⋮⋮ ドラッグ：並替 ｜ 👈 左：待ち ｜ 👉 右：済 ｜ タップ：編集</span>
       <span id="task-count-label"></span>
     </div>
     <div id="task-list"></div>
@@ -781,6 +800,7 @@ function renderTasks() {
           <span class="swipe-bg-right">${leftActionLabel}</span>
         </div>
         <div class="task-card ${isUrgent ? 'urgent' : 'todo'}">
+          <div class="drag-handle" title="上下にドラッグして優先順位を並べ替え">⋮⋮</div>
           <div class="task-main">
             <div class="task-top">
               <span class="badge ${isUrgent ? 'b-urgent' : 'b-todo'}">${esc(t['優先度'])}</span>
@@ -801,6 +821,7 @@ function renderTasks() {
   }).join('');
 
   attachSwipeHandlers();
+  attachDragSortHandlers();
 }
 
 // ==========================================
@@ -822,7 +843,7 @@ function attachSwipeHandlers() {
     let isHorizontalSwipe = false;
 
     card.addEventListener('pointerdown', e => {
-      if (e.target.closest('a, button')) return;
+      if (e.target.closest('a, button, .drag-handle')) return;
       isPointerDown = true;
       isHorizontalSwipe = false;
       startX = e.clientX;
@@ -893,6 +914,111 @@ function attachSwipeHandlers() {
 
     card.addEventListener('pointerup', finishGesture);
     card.addEventListener('pointercancel', finishGesture);
+  });
+}
+
+// ==========================================
+// 上下ドラッグ＆ドロップ並べ替え制御（スマホタッチ・PCマウス両対応）
+// ==========================================
+function attachDragSortHandlers() {
+  const container = document.getElementById('task-list');
+  if (!container) return;
+
+  container.querySelectorAll('.drag-handle').forEach(handle => {
+    handle.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const sourceWrap = handle.closest('.swipe-wrap');
+      if (!sourceWrap) return;
+
+      const rect = sourceWrap.getBoundingClientRect();
+      const offsetY = e.clientY - rect.top;
+
+      // 浮遊ゴースト要素を生成
+      const ghost = sourceWrap.cloneNode(true);
+      ghost.classList.add('drag-ghost');
+      ghost.style.width = rect.width + 'px';
+      ghost.style.left = rect.left + 'px';
+      ghost.style.top = rect.top + 'px';
+      document.body.appendChild(ghost);
+
+      sourceWrap.classList.add('drag-placeholder');
+      try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+
+      const initialOrderIds = Array.from(container.querySelectorAll('.swipe-wrap')).map(el => el.dataset.taskId);
+
+      const onPointerMove = moveEv => {
+        moveEv.preventDefault();
+        const ghostTop = moveEv.clientY - offsetY;
+        ghost.style.top = ghostTop + 'px';
+
+        // 画面上下端付近の自動スクロール補助
+        if (moveEv.clientY < 90) {
+          window.scrollBy(0, -8);
+        } else if (moveEv.clientY > window.innerHeight - 90) {
+          window.scrollBy(0, 8);
+        }
+
+        // 他のカードとの位置比較・リアルタイム入れ替え
+        const siblings = Array.from(container.querySelectorAll('.swipe-wrap:not(.drag-placeholder)'));
+        for (const sib of siblings) {
+          const sibRect = sib.getBoundingClientRect();
+          const sibMidY = sibRect.top + sibRect.height / 2;
+          if (moveEv.clientY < sibMidY && sourceWrap.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_PRECEDING) {
+            container.insertBefore(sourceWrap, sib);
+            break;
+          } else if (moveEv.clientY > sibMidY && sourceWrap.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_FOLLOWING) {
+            container.insertBefore(sourceWrap, sib.nextSibling);
+            break;
+          }
+        }
+      };
+
+      const onPointerUp = async () => {
+        handle.removeEventListener('pointermove', onPointerMove);
+        handle.removeEventListener('pointerup', onPointerUp);
+        handle.removeEventListener('pointercancel', onPointerUp);
+
+        sourceWrap.classList.remove('drag-placeholder');
+        if (ghost && ghost.parentNode) {
+          ghost.parentNode.removeChild(ghost);
+        }
+
+        const newVisibleIds = Array.from(container.querySelectorAll('.swipe-wrap')).map(el => el.dataset.taskId);
+        const changed = newVisibleIds.some((id, idx) => id !== initialOrderIds[idx]);
+        if (!changed) return;
+
+        // フィルタ表示中であっても全体リストの整合性を保って順序を反映
+        const visibleSet = new Set(newVisibleIds);
+        let ptr = 0;
+        const updatedAllTasks = state.dashboard.activeTasks.map(t => {
+          if (visibleSet.has(String(t['タスクID']))) {
+            const targetId = newVisibleIds[ptr++];
+            return state.dashboard.activeTasks.find(item => String(item['タスクID']) === targetId);
+          }
+          return t;
+        });
+
+        updatedAllTasks.forEach((t, idx) => { t['表示順'] = idx + 1; });
+        state.dashboard.activeTasks = updatedAllTasks;
+        renderTasks();
+
+        const orderedIds = updatedAllTasks.map(t => t['タスクID']);
+        showToast('優先順位を保存中...');
+        try {
+          await callApi('reorderTasks', { orderedIds });
+          showToast('✅ 優先順位を保存しました');
+        } catch (err) {
+          showToast('並替保存エラー: ' + err.message, 4000);
+          await loadDashboard();
+        }
+      };
+
+      handle.addEventListener('pointermove', onPointerMove);
+      handle.addEventListener('pointerup', onPointerUp);
+      handle.addEventListener('pointercancel', onPointerUp);
+    });
   });
 }
 
