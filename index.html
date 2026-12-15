@@ -71,7 +71,7 @@
     display: flex; justify-content: space-between; align-items: center; padding: 0 2px;
   }
 
-  /* スワイプ対応コンパクトタスクカード */
+  /* スワイプ対応コンパクトカード（タスク・アイディア共通） */
   .swipe-wrap {
     position: relative; overflow: hidden; border-radius: 10px; margin-bottom: 7px;
     box-shadow: 0 1px 2px rgba(0,0,0,0.05);
@@ -95,9 +95,17 @@
     touch-action: pan-y; user-select: none; cursor: pointer;
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
   }
-  .task-card.dragging { transition: none; }
+  .idea-swipe-card {
+    position: relative; background: var(--card); border-radius: 10px;
+    padding: 11px 12px; border: 1px solid var(--border); border-left: 4px solid #F59E0B;
+    transition: transform 0.18s ease-out;
+    touch-action: pan-y; user-select: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .task-card.dragging, .idea-swipe-card.dragging { transition: none; }
   .task-card.urgent { border-left: 4px solid var(--danger); }
   .task-card.todo { border-left: 4px solid var(--accent); }
+
   .drag-handle {
     flex: 0 0 26px; height: 38px;
     display: flex; align-items: center; justify-content: center;
@@ -105,9 +113,7 @@
     cursor: grab; touch-action: none; border-radius: 6px;
   }
   .drag-handle:active { cursor: grabbing; background: #F1F5F9; color: var(--primary); }
-  .swipe-wrap.drag-placeholder {
-    opacity: 0.28;
-  }
+  .swipe-wrap.drag-placeholder { opacity: 0.28; }
   .swipe-wrap.drag-placeholder .task-card {
     border: 1.5px dashed var(--accent);
     background: #EFF6FF;
@@ -121,13 +127,18 @@
   }
   .task-main { flex: 1; min-width: 0; }
   .task-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 4px; }
-  .task-title { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--text); word-break: break-word; }
+  .task-title { font-size: 14px; font-weight: 500; line-height: 1.45; color: var(--text); word-break: break-word; white-space: pre-wrap; }
+  .idea-preview-text {
+    font-size: 14px; line-height: 1.45; color: var(--text); white-space: pre-wrap; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  }
   .task-date-meta { font-size: 10px; color: var(--muted); margin-left: auto; }
 
   /* PCホバー時のみ表示される省スペース操作アイコン */
   .pc-quick-actions { display: none; gap: 4px; flex-shrink: 0; }
   @media (hover: hover) and (pointer: fine) {
-    .task-card:hover .pc-quick-actions { display: flex; }
+    .task-card:hover .pc-quick-actions,
+    .idea-swipe-card:hover .pc-quick-actions { display: flex; }
   }
   .mini-icon-btn {
     width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
@@ -135,8 +146,9 @@
   }
   .mini-icon-btn.wait:hover { border-color: var(--accent); color: var(--accent); background: #EFF6FF; }
   .mini-icon-btn.done:hover { border-color: var(--success); color: var(--success); background: #ECFDF5; }
+  .mini-icon-btn.del:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
 
-  /* 汎用カード（入力・確認待ち・アイディア等） */
+  /* 汎用カード */
   .card {
     background: var(--card); border-radius: 12px; padding: 14px;
     margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
@@ -152,6 +164,8 @@
   .b-status-待ち { background: #FEF3C7; color: #B45309; }
   .b-status-未対応 { background: #F1F5F9; color: #475569; }
   .b-status-ok { background: var(--success-bg); color: var(--success); }
+  .b-mm { background: #EEF2FF; color: #4338CA; }
+  .b-pen { background: #F0FDF4; color: #15803D; }
   .card-body { font-size: 15px; line-height: 1.5; margin: 6px 0 10px; white-space: pre-wrap; }
   .card-meta { font-size: 11px; color: var(--muted); }
   .card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
@@ -174,10 +188,10 @@
   .btn-block { width: 100%; padding: 12px; font-size: 15px; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  .seg-group { display: flex; background: #E2E8F0; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+  .seg-group { display: flex; background: #E2E8F0; border-radius: 10px; padding: 3px; margin-bottom: 12px; gap: 2px; }
   .seg-btn {
-    flex: 1; border: none; background: transparent; padding: 8px; border-radius: 8px;
-    font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer;
+    flex: 1; border: none; background: transparent; padding: 8px 4px; border-radius: 8px;
+    font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap;
   }
   .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 
@@ -187,6 +201,16 @@
     font-size: 15px; font-family: inherit; background: #fff; color: var(--text);
   }
   textarea { min-height: 92px; resize: vertical; }
+
+  /* 動的拡張テキストエリア（初期4行 → 超過時最大8行まで自動伸縮） */
+  textarea.auto-grow {
+    min-height: 106px;
+    max-height: 196px;
+    line-height: 1.5;
+    overflow-y: auto;
+    resize: none;
+  }
+
   .date-clear-row { display: flex; gap: 6px; align-items: center; }
   .date-clear-row input[type="date"] { flex: 1; }
   .option-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
@@ -198,12 +222,80 @@
 
   .photo-preview-wrap { position: relative; text-align: center; margin-top: 8px; }
   .photo-preview-wrap img { max-width: 100%; max-height: 220px; border-radius: 8px; border: 1px solid var(--border); }
-  .guide-note { font-size: 12px; color: var(--accent); background: #EFF6FF; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; }
+  .guide-note { font-size: 12px; color: var(--accent); background: #EFF6FF; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; line-height: 1.45; }
 
   .missing-box { background: var(--warn-bg); border: 1px solid #FDE68A; border-radius: 8px; padding: 10px; margin: 8px 0; }
   .missing-title { font-size: 12px; font-weight: 700; color: var(--warn); margin-bottom: 6px; }
 
   .action-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+
+  /* マインドマップエディタ */
+  .mm-toolbar {
+    display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; align-items: center;
+  }
+  .mm-node-edit-bar {
+    display: flex; gap: 6px; margin-bottom: 6px; align-items: center;
+  }
+  .mm-node-edit-bar input {
+    flex: 1; padding: 7px 10px; font-size: 14px;
+  }
+  .mm-canvas {
+    position: relative; width: 100%; height: 270px;
+    background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px;
+    overflow: auto; touch-action: pan-x pan-y;
+    background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .mm-stage {
+    position: relative; width: 720px; height: 420px;
+  }
+  .mm-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+  .mm-node {
+    position: absolute; min-width: 96px; max-width: 168px;
+    padding: 7px 11px; border-radius: 8px;
+    background: #fff; border: 1.5px solid #94A3B8;
+    font-size: 13px; font-weight: 600; color: var(--text);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.07);
+    cursor: grab; user-select: none; touch-action: none;
+    word-break: break-word; line-height: 1.3;
+  }
+  .mm-node.root {
+    background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 700;
+  }
+  .mm-node.selected {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.28);
+  }
+  .mm-node.root.selected {
+    border-color: #60A5FA; box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.45);
+  }
+
+  /* ペン入力エディタ */
+  .pen-toolbar {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px;
+  }
+  .pen-color-btn {
+    width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer; padding: 0;
+  }
+  .pen-color-btn.selected {
+    box-shadow: 0 0 0 2.5px var(--accent); transform: scale(1.1);
+  }
+  .pen-width-btn {
+    padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .pen-width-btn.selected {
+    background: var(--primary); color: #fff; border-color: var(--primary);
+  }
+  .pen-canvas-wrap {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 10px;
+    background: #FFFFFF; overflow: hidden; touch-action: none;
+  }
+  .pen-canvas {
+    display: block; width: 100%; height: 240px; cursor: crosshair; touch-action: none;
+  }
 
   nav.bottom-nav {
     position: fixed; bottom: 0; left: 0; right: 0;
@@ -227,12 +319,12 @@
 
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(15,23,42,0.6);
-    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200;
+    display: none; align-items: center; justify-content: center; padding: 14px; z-index: 200;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    background: #fff; border-radius: 14px; width: 100%; max-width: 460px;
-    max-height: 88vh; overflow-y: auto; padding: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    background: #fff; border-radius: 14px; width: 100%; max-width: 520px;
+    max-height: 90vh; overflow-y: auto; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
   }
   .modal h3 { margin: 0 0 10px; font-size: 16px; color: var(--primary); }
   .warn-banner {
@@ -260,7 +352,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.18</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.19</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -289,13 +381,57 @@
     <div class="card">
       <div class="seg-group">
         <button class="seg-btn active" id="mode-btn-手動" onclick="setInputMode('手動')">⌨️ テキスト</button>
+        <button class="seg-btn" id="mode-btn-マインドマップ" onclick="setInputMode('マインドマップ')">🧠 マップ</button>
+        <button class="seg-btn" id="mode-btn-ペン入力" onclick="setInputMode('ペン入力')">✏️ ペン</button>
         <button class="seg-btn" id="mode-btn-写真" onclick="setInputMode('写真')">📷 写真</button>
       </div>
 
-      <!-- テキスト入力モード（キーボード入力 ＋ 端末標準の音声入力対応） -->
+      <!-- テキスト入力モード -->
       <div id="input-mode-手動">
         <label class="field-label">内容・キーワード</label>
-        <textarea id="manual-text" placeholder="例：EG部長 予算案の件を確認する"></textarea>
+        <textarea id="manual-text" class="auto-grow" oninput="autoResizeTextarea(this)" placeholder="例：EG部長 予算案の件を確認する"></textarea>
+      </div>
+
+      <!-- マインドマップ入力モード -->
+      <div id="input-mode-マインドマップ" style="display:none;">
+        <div class="mm-toolbar">
+          <button type="button" class="btn btn-accent btn-sm" onclick="mainMM.addChild()">＋ 子ノード</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="mainMM.autoLayout()">📐 自動整列</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="mainMM.deleteSelected()">🗑 削除</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="mainMM.reset()">↺ 初期化</button>
+        </div>
+        <div class="mm-node-edit-bar">
+          <input type="text" id="main-mm-node-input" placeholder="選択中のノード文字を編集..." oninput="mainMM.updateSelectedText(this.value)">
+        </div>
+        <div class="mm-canvas" id="main-mm-canvas">
+          <div class="mm-stage" id="main-mm-stage">
+            <svg class="mm-svg" id="main-mm-svg"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- ペン入力モード（方式A：ストロークJSON＋画像保存） -->
+      <div id="input-mode-ペン入力" style="display:none;">
+        <div class="pen-toolbar">
+          <button type="button" class="pen-color-btn selected" style="background:#1E293B;" data-color="#1E293B" onclick="mainPen.setColor('#1E293B', this)" title="黒"></button>
+          <button type="button" class="pen-color-btn" style="background:#2563EB;" data-color="#2563EB" onclick="mainPen.setColor('#2563EB', this)" title="青"></button>
+          <button type="button" class="pen-color-btn" style="background:#DC2626;" data-color="#DC2626" onclick="mainPen.setColor('#DC2626', this)" title="赤"></button>
+          <button type="button" class="pen-color-btn" style="background:#059669;" data-color="#059669" onclick="mainPen.setColor('#059669', this)" title="緑"></button>
+          <span style="width:4px;"></span>
+          <button type="button" class="pen-width-btn selected" data-width="3" onclick="mainPen.setWidth(3, this)">細</button>
+          <button type="button" class="pen-width-btn" data-width="6" onclick="mainPen.setWidth(6, this)">中</button>
+          <button type="button" class="pen-width-btn" data-width="11" onclick="mainPen.setWidth(11, this)">太</button>
+          <span style="margin-left:auto; display:flex; gap:4px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="mainPen.undo()">↩ 戻す</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="mainPen.redo()">↪ 進む</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="mainPen.clear()">🗑 消去</button>
+          </span>
+        </div>
+        <div class="pen-canvas-wrap">
+          <canvas id="main-pen-canvas" class="pen-canvas" width="640" height="320"></canvas>
+        </div>
+        <label class="field-label">タイトル／メモ（任意・空欄時は日時タイトルを自動付与／後から編集可）</label>
+        <input type="text" id="pen-memo" placeholder="例：新規事業フロー図メモ">
       </div>
 
       <!-- 写真モード -->
@@ -329,12 +465,12 @@
       </div>
 
       <div id="task-attr-wrap">
-        <label class="field-label">働きかけ先（タスク時）</label>
+        <label class="field-label">働きかけ先（タスク時・複数選択可／未選択時は「自己」）</label>
         <div class="option-grid" id="hint-target">
-          <button type="button" class="opt-btn selected" data-val="自己" onclick="selectOpt('hint-target', this, '自己')">自己</button>
-          <button type="button" class="opt-btn" data-val="EG部長" onclick="selectOpt('hint-target', this, 'EG部長')">EG部長</button>
-          <button type="button" class="opt-btn" data-val="事推" onclick="selectOpt('hint-target', this, '事推')">事推</button>
-          <button type="button" class="opt-btn" data-val="管理者" onclick="selectOpt('hint-target', this, '管理者')">管理者</button>
+          <button type="button" class="opt-btn selected" data-val="自己" onclick="toggleMultiTarget('hint-target', '自己')">自己</button>
+          <button type="button" class="opt-btn" data-val="EG部長" onclick="toggleMultiTarget('hint-target', 'EG部長')">EG部長</button>
+          <button type="button" class="opt-btn" data-val="事推" onclick="toggleMultiTarget('hint-target', '事推')">事推</button>
+          <button type="button" class="opt-btn" data-val="管理者" onclick="toggleMultiTarget('hint-target', '管理者')">管理者</button>
         </div>
 
         <label class="field-label">優先度（タスク時）</label>
@@ -350,7 +486,7 @@
         <button type="button" class="btn btn-outline btn-sm" onclick="clearInputDate()">✕ 日付削除</button>
       </div>
 
-      <!-- 日付入力時のみ表示し、デフォルト「私用カレンダー」＋任意の時間指定欄を表示 -->
+      <!-- 日付入力時のみ表示 -->
       <div id="input-cal-wrap" style="display:none; margin-top:6px;">
         <div id="input-time-wrap" style="display:none; margin-bottom:6px;">
           <label class="field-label">開始時間・終了時間（任意・両方入力で時間指定予定／空欄は終日予定）</label>
@@ -377,7 +513,7 @@
 
       <div class="action-stack">
         <button type="button" class="btn btn-primary btn-block" onclick="submitDirectItem()">✅ そのまま登録する（確認なし）</button>
-        <button type="button" class="btn btn-outline-accent btn-block" onclick="handleAiSubmitClick()">✨ AIで分析・短文化する（確認待ちへ）</button>
+        <button type="button" class="btn btn-outline-accent btn-block" onclick="openAiDeepDiveModal('new', '')">✨ AIで深掘り・思考拡張する（確認待ちへ）</button>
       </div>
     </div>
   </section>
@@ -385,7 +521,7 @@
   <!-- 3. 確認待ち -->
   <section id="tab-drafts" class="tab-panel">
     <div class="guide-note">
-      ⏳ 「✨ AIで分析・短文化する」を実行したアイテムのみここに表示されます。最終確認してOKで本登録、NGで退避します。
+      ⏳ AI深掘り分析の進行状況と提案結果がここに表示されます。解析完了後に内容を確認し、OKで本登録（または元アイテムへ反映）、NGで退避します。
     </div>
     <div id="draft-list"></div>
   </section>
@@ -395,6 +531,10 @@
     <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <div style="font-size:13px; font-weight:700;">💡 蓄積タスクから効率化アイディアを提案</div>
       <button class="btn btn-accent btn-sm" id="btn-gen-ideas" onclick="runEfficiencyAnalysis()">✨ AI分析</button>
+    </div>
+    <div class="hint-bar">
+      <span>👉 右フリック：削除 ｜ タップ：編集（マップ・ペン・AI深掘り）</span>
+      <span id="idea-count-label"></span>
     </div>
     <div id="ai-efficiency-box" style="display:none;" class="card"></div>
     <div id="idea-list"></div>
@@ -411,7 +551,6 @@
         <input type="date" id="ev-date" value="" onchange="onEvDateChange()">
         <button type="button" class="btn btn-outline btn-sm" onclick="clearEvDate()">✕ 削除</button>
       </div>
-      <!-- 日付入力時のみ表示し、デフォルト「私用カレンダー」＋任意の時間指定欄を表示 -->
       <div id="ev-cal-wrap" style="display:none; margin-top:6px;">
         <label class="field-label">開始時間・終了時間（任意・両方入力で時間指定予定／空欄は終日予定）</label>
         <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; align-items:center; margin-bottom:6px;">
@@ -452,30 +591,35 @@
 
 <!-- 下部ナビゲーション -->
 <nav class="bottom-nav">
-  <button class="nav-item active" onclick="switchTab('tasks', this)"><span class="nav-icon">📋</span><span>タスク</span></button>
-  <button class="nav-item" onclick="switchTab('input', this)"><span class="nav-icon">➕</span><span>新規入力</span></button>
-  <button class="nav-item" onclick="switchTab('drafts', this)">
+  <button class="nav-item active" id="nav-tasks" onclick="switchTab('tasks', this)"><span class="nav-icon">📋</span><span>タスク</span></button>
+  <button class="nav-item" id="nav-input" onclick="switchTab('input', this)"><span class="nav-icon">➕</span><span>新規入力</span></button>
+  <button class="nav-item" id="nav-drafts" onclick="switchTab('drafts', this)">
     <span class="nav-icon">✅</span><span>確認待ち</span>
     <span class="nav-badge" id="draft-badge">0</span>
   </button>
-  <button class="nav-item" onclick="switchTab('ideas', this)"><span class="nav-icon">💡</span><span>アイディア</span></button>
-  <button class="nav-item" onclick="switchTab('events', this)"><span class="nav-icon">📅</span><span>予定・分析</span></button>
+  <button class="nav-item" id="nav-ideas" onclick="switchTab('ideas', this)"><span class="nav-icon">💡</span><span>アイディア</span></button>
+  <button class="nav-item" id="nav-events" onclick="switchTab('events', this)"><span class="nav-icon">📅</span><span>予定・分析</span></button>
 </nav>
 
-<!-- モーダル1：機密性確認（写真AI解析時のみ・2ボタン簡易版） -->
-<div class="modal-backdrop" id="modal-confidential">
+<!-- モーダル1：AI深掘りプロンプト骨子編集 ＆ GO実行モーダル -->
+<div class="modal-backdrop" id="modal-ai-prompt">
   <div class="modal">
-    <h3>🔒 写真AI解析前の機密性確認</h3>
-    <div class="warn-banner">
+    <h3>🧠 AI深掘り・思考拡張の方向性設定</h3>
+    <div class="guide-note">
+      優秀な組織マネージャー・経営コンサルタントの視点で思考を広げます。提案された<strong>プロンプト骨子・方向性</strong>を自由に編集し、「🚀 GO」を押すと確認待ちへ移動して深掘り分析を実行します。
+    </div>
+    <div id="ai-prompt-img-warn" class="warn-banner" style="display:none;">
       撮影した画像をGemini APIへ送信します。<strong>社外秘・個人情報・機密情報</strong>が映り込んでいないか確認してください。
     </div>
-    <div id="conf-preview-img-wrap" style="text-align:center; margin-bottom:10px;">
-      <img id="conf-preview-img" style="max-height:180px; border-radius:6px; border:1px solid var(--border);">
-    </div>
-    <div class="preview-box" id="conf-preview-text"></div>
-    <div style="display:flex; gap:8px; margin-top:12px;">
-      <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-confidential')">戻る</button>
-      <button class="btn btn-primary" style="flex:1;" onclick="executeAiSend()">解析を実行する</button>
+    <label class="field-label">元の入力内容（要約対象）</label>
+    <div class="preview-box" id="ai-prompt-source-preview" style="max-height:90px;"></div>
+
+    <label class="field-label">深掘りプロンプト骨子・思考拡張の方向性（編集可能）</label>
+    <textarea id="ai-prompt-outline" class="auto-grow" oninput="autoResizeTextarea(this)" placeholder="プロンプト骨子を生成中..."></textarea>
+
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-ai-prompt')">キャンセル</button>
+      <button type="button" class="btn btn-primary" style="flex:2;" id="btn-ai-go" onclick="executeAiDeepDiveGo()">🚀 GO（実行して確認待ちへ）</button>
     </div>
   </div>
 </div>
@@ -497,13 +641,13 @@
   <div class="modal">
     <h3>🚀 アイディアをタスクへ昇格</h3>
     <div class="preview-box" id="promote-preview"></div>
-    <label class="field-label">働きかけ先</label>
-    <select id="promote-target">
-      <option value="EG部長">EG部長（EG部長会）</option>
-      <option value="事推">事推（事推MTG）</option>
-      <option value="管理者">管理者（管理者会議）</option>
-      <option value="自己" selected>自己（自己対応）</option>
-    </select>
+    <label class="field-label">働きかけ先（複数選択可／未選択時は「自己」）</label>
+    <div class="option-grid" id="promote-target-group">
+      <button type="button" class="opt-btn selected" data-val="自己" onclick="toggleMultiTarget('promote-target-group', '自己')">自己</button>
+      <button type="button" class="opt-btn" data-val="EG部長" onclick="toggleMultiTarget('promote-target-group', 'EG部長')">EG部長</button>
+      <button type="button" class="opt-btn" data-val="事推" onclick="toggleMultiTarget('promote-target-group', '事推')">事推</button>
+      <button type="button" class="opt-btn" data-val="管理者" onclick="toggleMultiTarget('promote-target-group', '管理者')">管理者</button>
+    </div>
     <label class="field-label">優先度</label>
     <select id="promote-priority">
       <option value="TODO">TODO</option>
@@ -548,26 +692,25 @@
     </div>
 
     <label class="field-label">タスク内容</label>
-    <textarea id="edit-task-content" style="min-height:80px;"></textarea>
+    <textarea id="edit-task-content" class="auto-grow" oninput="autoResizeTextarea(this)"></textarea>
 
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <div>
-        <label class="field-label">働きかけ先</label>
-        <select id="edit-task-target">
-          <option value="自己">自己（自己対応）</option>
-          <option value="EG部長">EG部長（EG部長会）</option>
-          <option value="事推">事推（事推MTG）</option>
-          <option value="管理者">管理者（管理者会議）</option>
-        </select>
-      </div>
-      <div>
-        <label class="field-label">優先度</label>
-        <select id="edit-task-priority">
-          <option value="TODO">TODO</option>
-          <option value="緊急">緊急</option>
-        </select>
-      </div>
+    <div style="margin-top:8px;">
+      <button type="button" class="btn btn-outline-accent btn-block" onclick="openAiDeepDiveModal('task', document.getElementById('edit-task-id').value)">✨ この内容からAIで深掘り・思考拡張する</button>
     </div>
+
+    <label class="field-label">働きかけ先（複数選択可／未選択時は「自己」）</label>
+    <div class="option-grid" id="edit-target-group">
+      <button type="button" class="opt-btn selected" data-val="自己" onclick="toggleMultiTarget('edit-target-group', '自己')">自己</button>
+      <button type="button" class="opt-btn" data-val="EG部長" onclick="toggleMultiTarget('edit-target-group', 'EG部長')">EG部長</button>
+      <button type="button" class="opt-btn" data-val="事推" onclick="toggleMultiTarget('edit-target-group', '事推')">事推</button>
+      <button type="button" class="opt-btn" data-val="管理者" onclick="toggleMultiTarget('edit-target-group', '管理者')">管理者</button>
+    </div>
+
+    <label class="field-label">優先度</label>
+    <select id="edit-task-priority">
+      <option value="TODO">TODO</option>
+      <option value="緊急">緊急</option>
+    </select>
 
     <label class="field-label">締切日（任意・空白時はカレンダー登録なし）</label>
     <div class="date-clear-row">
@@ -602,27 +745,143 @@
   </div>
 </div>
 
+<!-- モーダル6：アイディア編集画面（一覧タップで遷移） -->
+<div class="modal-backdrop" id="modal-edit-idea">
+  <div class="modal">
+    <h3>💡 アイディアの編集</h3>
+    <input type="hidden" id="edit-idea-id">
+
+    <label class="field-label">状態</label>
+    <div class="option-grid" id="edit-idea-status-group">
+      <button type="button" class="opt-btn" data-val="検討中" onclick="selectOpt('edit-idea-status-group', this, '検討中')">検討中</button>
+      <button type="button" class="opt-btn" data-val="タスク昇格済" onclick="selectOpt('edit-idea-status-group', this, 'タスク昇格済')">タスク昇格済</button>
+    </div>
+
+    <label class="field-label">タイトル・内容（自動付与タイトルの修正・追記可）</label>
+    <textarea id="edit-idea-content" class="auto-grow" oninput="autoResizeTextarea(this)"></textarea>
+
+    <!-- マインドマップ・ペン入力の再編集ボタン -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" class="btn btn-outline-accent btn-sm" onclick="openEditMindmapModal()">🧠 マインドマップ編集</button>
+      <button type="button" class="btn btn-outline-accent btn-sm" onclick="openEditPenModal()">✏️ ペン入力編集</button>
+    </div>
+
+    <div style="margin-top:8px;">
+      <button type="button" class="btn btn-outline-accent btn-block" onclick="openAiDeepDiveModal('idea', document.getElementById('edit-idea-id').value)">✨ この内容からAIで深掘り・思考拡張する</button>
+    </div>
+
+    <div id="edit-idea-img-wrap" style="margin-top:8px; display:none;">
+      <img id="edit-idea-img-preview" src="" alt="添付画像" style="max-width:100%; max-height:150px; border-radius:8px; border:1px solid var(--border); display:block; margin-bottom:4px;">
+      <a id="edit-idea-img-link" href="#" target="_blank" style="font-size:12px;">🖼️ 保存画像を別タブで開く</a>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-edit-idea')">キャンセル</button>
+      <button type="button" class="btn btn-outline-success" style="flex:1;" onclick="promoteFromEditIdea()">🚀 タスク化</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveEditedIdea()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- モーダル7：マインドマップ再編集モーダル -->
+<div class="modal-backdrop" id="modal-mindmap-editor">
+  <div class="modal">
+    <h3>🧠 マインドマップの編集</h3>
+    <div class="mm-toolbar">
+      <button type="button" class="btn btn-accent btn-sm" onclick="modalMM.addChild()">＋ 子ノード</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="modalMM.autoLayout()">📐 自動整列</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="modalMM.deleteSelected()">🗑 削除</button>
+    </div>
+    <div class="mm-node-edit-bar">
+      <input type="text" id="modal-mm-node-input" placeholder="選択中のノード文字を編集..." oninput="modalMM.updateSelectedText(this.value)">
+    </div>
+    <div class="mm-canvas" id="modal-mm-canvas">
+      <div class="mm-stage" id="modal-mm-stage">
+        <svg class="mm-svg" id="modal-mm-svg"></svg>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-mindmap-editor')">キャンセル</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="applyModalMindmap()">✓ 編集内容を反映</button>
+    </div>
+  </div>
+</div>
+
+<!-- モーダル8：ペン入力再編集モーダル（方式A） -->
+<div class="modal-backdrop" id="modal-pen-editor">
+  <div class="modal">
+    <h3>✏️ 手書きキャンバスの再編集</h3>
+    <div class="pen-toolbar">
+      <button type="button" class="pen-color-btn selected" style="background:#1E293B;" data-color="#1E293B" onclick="modalPen.setColor('#1E293B', this)"></button>
+      <button type="button" class="pen-color-btn" style="background:#2563EB;" data-color="#2563EB" onclick="modalPen.setColor('#2563EB', this)"></button>
+      <button type="button" class="pen-color-btn" style="background:#DC2626;" data-color="#DC2626" onclick="modalPen.setColor('#DC2626', this)"></button>
+      <button type="button" class="pen-color-btn" style="background:#059669;" data-color="#059669" onclick="modalPen.setColor('#059669', this)"></button>
+      <span style="width:4px;"></span>
+      <button type="button" class="pen-width-btn selected" data-width="3" onclick="modalPen.setWidth(3, this)">細</button>
+      <button type="button" class="pen-width-btn" data-width="6" onclick="modalPen.setWidth(6, this)">中</button>
+      <button type="button" class="pen-width-btn" data-width="11" onclick="modalPen.setWidth(11, this)">太</button>
+      <span style="margin-left:auto; display:flex; gap:4px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="modalPen.undo()">↩ 戻す</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="modalPen.redo()">↪ 進む</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="modalPen.clear()">🗑 消去</button>
+      </span>
+    </div>
+    <div class="pen-canvas-wrap">
+      <canvas id="modal-pen-canvas" class="pen-canvas" width="640" height="320"></canvas>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-pen-editor')">キャンセル</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="applyModalPen()">✓ 描画内容を反映</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
 // ==========================================
 // 状態管理・設定の多重永続化
 // ==========================================
+const TARGET_LIST = ['自己', 'EG部長', '事推', '管理者'];
+const TARGET_TO_MEETING_MAP = {
+  'EG部長': 'EG部長会',
+  '事推': '事推MTG',
+  '管理者': '管理者会議',
+  '自己': '自己対応'
+};
+
 const state = {
   apiUrl: '',
   apiToken: '',
   meetingFilter: '全て',
   inputMode: '手動',
-  hints: { category: 'タスク', target: '自己', priority: 'TODO', calendar_type: '', calendar_visibility: 'public' },
+  hints: { category: 'タスク', targets: ['自己'], priority: 'TODO', calendar_type: '', calendar_visibility: 'public' },
   evCalType: '',
   evCalVisibility: 'public',
   editStatus: '未対応',
   editOrigDate: '',
+  editIdeaStatus: '検討中',
+  editIdeaMindmapJson: '',
+  editIdeaPenJson: '',
+  editIdeaPenUpdated: false,
+  editIdeaPenBase64: '',
+  editIdeaImageUrl: '',
   photoBase64: '',
   photoMimeType: '',
   dashboard: { activeTasks: [], pendingDrafts: [], ideas: [], events: [], stats: { totalDone: 0, byTarget: {} } },
   supplementCtx: { draftId: '', fieldName: '' },
-  promoteIdeaId: ''
+  promoteIdeaId: '',
+  aiCtx: {
+    sourceType: 'new', // 'new' | 'task' | 'idea'
+    targetId: '',
+    inputType: '手動',
+    sourceText: '',
+    hints: {},
+    imageBase64: '',
+    imageMimeType: '',
+    mindmapJson: '',
+    penJson: ''
+  }
 };
 
 function encodeConfigHash(url, token) {
@@ -745,7 +1004,453 @@ async function restoreConfig() {
   return false;
 }
 
+// ==========================================
+// 動的テキストエリア自動伸縮（4行〜最大8行）
+// ==========================================
+function autoResizeTextarea(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  const minH = 106; // 4行相当
+  const maxH = 196; // 8行相当
+  const nextH = Math.min(maxH, Math.max(minH, el.scrollHeight));
+  el.style.height = nextH + 'px';
+}
+
+function resizeAllAutoGrow() {
+  document.querySelectorAll('textarea.auto-grow').forEach(el => autoResizeTextarea(el));
+}
+
+// ==========================================
+// マインドマップエディタクラス（入力・再編集・自動テキスト化）
+// ==========================================
+class MindMapEditor {
+  constructor(stageId, svgId, inputId) {
+    this.stageEl = document.getElementById(stageId);
+    this.svgEl = document.getElementById(svgId);
+    this.inputEl = document.getElementById(inputId);
+    this.nodes = [];
+    this.selectedId = 'root';
+    this.reset();
+  }
+
+  reset() {
+    this.nodes = [
+      { id: 'root', parentId: null, text: '中心テーマ', x: 30, y: 120 },
+      { id: 'n1', parentId: 'root', text: '論点・アイデア1', x: 220, y: 60 },
+      { id: 'n2', parentId: 'root', text: '論点・アイデア2', x: 220, y: 180 }
+    ];
+    this.selectedId = 'root';
+    this.render();
+  }
+
+  loadFromJson(jsonStr) {
+    try {
+      const parsed = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+      if (parsed && Array.isArray(parsed.nodes) && parsed.nodes.length > 0) {
+        this.nodes = parsed.nodes.map(n => ({ ...n }));
+        this.selectedId = this.nodes[0].id;
+        this.render();
+        return;
+      }
+    } catch (e) {}
+    this.reset();
+  }
+
+  loadFromTextFallback(text) {
+    const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) {
+      this.reset();
+      return;
+    }
+    const rootText = lines[0].replace(/^[└├・\-]\s*/, '').slice(0, 40) || '中心テーマ';
+    const nodes = [{ id: 'root', parentId: null, text: rootText, x: 30, y: 120 }];
+    lines.slice(1, 9).forEach((line, idx) => {
+      const clean = line.replace(/^[└├・\-]\s*/, '').slice(0, 40);
+      if (clean) {
+        nodes.push({ id: 'n' + (idx + 1), parentId: 'root', text: clean, x: 220, y: 40 + idx * 54 });
+      }
+    });
+    this.nodes = nodes;
+    this.selectedId = 'root';
+    this.autoLayout();
+  }
+
+  toJsonString() {
+    return JSON.stringify({ nodes: this.nodes });
+  }
+
+  toOutlineText() {
+    const map = {};
+    this.nodes.forEach(n => { map[n.id] = { ...n, children: [] }; });
+    let roots = [];
+    this.nodes.forEach(n => {
+      if (n.parentId && map[n.parentId]) {
+        map[n.parentId].children.push(map[n.id]);
+      } else {
+        roots.push(map[n.id]);
+      }
+    });
+    const lines = [];
+    const walk = (node, depth) => {
+      const prefix = depth === 0 ? '' : ('  '.repeat(depth) + '└ ');
+      lines.push(prefix + (node.text || ''));
+      node.children.forEach(ch => walk(ch, depth + 1));
+    };
+    roots.forEach(r => walk(r, 0));
+    return lines.join('\n');
+  }
+
+  addChild() {
+    const parent = this.nodes.find(n => n.id === this.selectedId) || this.nodes[0];
+    if (!parent) return;
+    const siblings = this.nodes.filter(n => n.parentId === parent.id);
+    const newId = 'n-' + Date.now() + '-' + Math.floor(Math.random() * 100);
+    const newNode = {
+      id: newId,
+      parentId: parent.id,
+      text: '新規ノード',
+      x: Math.min(540, parent.x + 185),
+      y: Math.min(360, Math.max(20, parent.y + (siblings.length * 52) - 24))
+    };
+    this.nodes.push(newNode);
+    this.selectedId = newId;
+    this.render();
+    if (this.inputEl) {
+      this.inputEl.focus();
+      this.inputEl.select();
+    }
+  }
+
+  updateSelectedText(val) {
+    const node = this.nodes.find(n => n.id === this.selectedId);
+    if (!node) return;
+    node.text = val;
+    const domEl = this.stageEl.querySelector(`.mm-node[data-id="${node.id}"]`);
+    if (domEl) domEl.textContent = val || '（未入力）';
+    this.drawEdges();
+  }
+
+  deleteSelected() {
+    if (this.selectedId === 'root') {
+      showToast('中心テーマは削除できません');
+      return;
+    }
+    const toRemove = new Set([this.selectedId]);
+    let added = true;
+    while (added) {
+      added = false;
+      this.nodes.forEach(n => {
+        if (n.parentId && toRemove.has(n.parentId) && !toRemove.has(n.id)) {
+          toRemove.add(n.id);
+          added = true;
+        }
+      });
+    }
+    this.nodes = this.nodes.filter(n => !toRemove.has(n.id));
+    this.selectedId = 'root';
+    this.render();
+  }
+
+  autoLayout() {
+    const childrenMap = {};
+    this.nodes.forEach(n => { childrenMap[n.id] = []; });
+    this.nodes.forEach(n => {
+      if (n.parentId && childrenMap[n.parentId]) childrenMap[n.parentId].push(n);
+    });
+    let leafRow = 0;
+    const layoutNode = (node, depth) => {
+      node.x = 24 + depth * 185;
+      const kids = childrenMap[node.id] || [];
+      if (kids.length === 0) {
+        node.y = 26 + leafRow * 54;
+        leafRow++;
+      } else {
+        kids.forEach(k => layoutNode(k, depth + 1));
+        node.y = Math.round((kids[0].y + kids[kids.length - 1].y) / 2);
+      }
+    };
+    const root = this.nodes.find(n => !n.parentId) || this.nodes[0];
+    if (root) layoutNode(root, 0);
+    this.render();
+  }
+
+  drawEdges() {
+    if (!this.svgEl) return;
+    const nodeEls = {};
+    this.stageEl.querySelectorAll('.mm-node').forEach(el => {
+      nodeEls[el.dataset.id] = {
+        w: el.offsetWidth || 100,
+        h: el.offsetHeight || 32
+      };
+    });
+    const paths = [];
+    this.nodes.forEach(n => {
+      if (!n.parentId) return;
+      const p = this.nodes.find(item => item.id === n.parentId);
+      if (!p) return;
+      const pSize = nodeEls[p.id] || { w: 100, h: 32 };
+      const cSize = nodeEls[n.id] || { w: 100, h: 32 };
+      const x1 = p.x + pSize.w;
+      const y1 = p.y + pSize.h / 2;
+      const x2 = n.x;
+      const y2 = n.y + cSize.h / 2;
+      const cx = (x1 + x2) / 2;
+      paths.push(`<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="#94A3B8" stroke-width="2"/>`);
+    });
+    this.svgEl.innerHTML = paths.join('');
+  }
+
+  render() {
+    if (!this.stageEl) return;
+    this.stageEl.querySelectorAll('.mm-node').forEach(el => el.remove());
+
+    const selNode = this.nodes.find(n => n.id === this.selectedId) || this.nodes[0];
+    if (selNode) {
+      this.selectedId = selNode.id;
+      if (this.inputEl) this.inputEl.value = selNode.text;
+    }
+
+    this.nodes.forEach(n => {
+      const div = document.createElement('div');
+      div.className = 'mm-node' + (!n.parentId ? ' root' : '') + (n.id === this.selectedId ? ' selected' : '');
+      div.dataset.id = n.id;
+      div.style.left = n.x + 'px';
+      div.style.top = n.y + 'px';
+      div.textContent = n.text || '（未入力）';
+
+      div.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        this.selectedId = n.id;
+        this.stageEl.querySelectorAll('.mm-node').forEach(el => {
+          el.classList.toggle('selected', el.dataset.id === n.id);
+        });
+        if (this.inputEl) this.inputEl.value = n.text;
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origX = n.x;
+        const origY = n.y;
+        let moved = false;
+
+        try { div.setPointerCapture(e.pointerId); } catch (err) {}
+
+        const onMove = mv => {
+          const dx = mv.clientX - startX;
+          const dy = mv.clientY - startY;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+          if (moved) {
+            n.x = Math.max(8, Math.min(580, origX + dx));
+            n.y = Math.max(8, Math.min(370, origY + dy));
+            div.style.left = n.x + 'px';
+            div.style.top = n.y + 'px';
+            this.drawEdges();
+          }
+        };
+
+        const onUp = () => {
+          div.removeEventListener('pointermove', onMove);
+          div.removeEventListener('pointerup', onUp);
+          div.removeEventListener('pointercancel', onUp);
+          if (!moved && this.inputEl) {
+            this.inputEl.focus();
+          }
+        };
+
+        div.addEventListener('pointermove', onMove);
+        div.addEventListener('pointerup', onUp);
+        div.addEventListener('pointercancel', onUp);
+      });
+
+      this.stageEl.appendChild(div);
+    });
+
+    this.drawEdges();
+  }
+}
+
+// ==========================================
+// ペン入力エディタクラス（方式A：ストロークJSON保存＋PNG出力）
+// ==========================================
+class PenCanvasEditor {
+  constructor(canvasId) {
+    this.canvas = document.getElementById(canvasId);
+    this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+    this.strokes = [];
+    this.redoStack = [];
+    this.currentStroke = null;
+    this.color = '#1E293B';
+    this.width = 3;
+    this.isDrawing = false;
+    this.bindEvents();
+  }
+
+  bindEvents() {
+    if (!this.canvas) return;
+    const getPos = e => {
+      const rect = this.canvas.getBoundingClientRect();
+      const scaleX = this.canvas.width / rect.width;
+      const scaleY = this.canvas.height / rect.height;
+      return [
+        Math.round((e.clientX - rect.left) * scaleX * 10) / 10,
+        Math.round((e.clientY - rect.top) * scaleY * 10) / 10
+      ];
+    };
+
+    this.canvas.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      this.isDrawing = true;
+      this.redoStack = [];
+      const pt = getPos(e);
+      this.currentStroke = { color: this.color, width: this.width, points: [pt] };
+      try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      this.redraw();
+    });
+
+    this.canvas.addEventListener('pointermove', e => {
+      if (!this.isDrawing || !this.currentStroke) return;
+      e.preventDefault();
+      this.currentStroke.points.push(getPos(e));
+      this.redraw();
+    });
+
+    const endStroke = () => {
+      if (!this.isDrawing) return;
+      this.isDrawing = false;
+      if (this.currentStroke && this.currentStroke.points.length > 0) {
+        this.strokes.push(this.currentStroke);
+      }
+      this.currentStroke = null;
+      this.redraw();
+    };
+
+    this.canvas.addEventListener('pointerup', endStroke);
+    this.canvas.addEventListener('pointercancel', endStroke);
+  }
+
+  setColor(c, btn) {
+    this.color = c;
+    if (btn && btn.parentElement) {
+      btn.parentElement.querySelectorAll('.pen-color-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    }
+  }
+
+  setWidth(w, btn) {
+    this.width = w;
+    if (btn && btn.parentElement) {
+      btn.parentElement.querySelectorAll('.pen-width-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    }
+  }
+
+  undo() {
+    if (this.strokes.length === 0) return;
+    this.redoStack.push(this.strokes.pop());
+    this.redraw();
+  }
+
+  redo() {
+    if (this.redoStack.length === 0) return;
+    this.strokes.push(this.redoStack.pop());
+    this.redraw();
+  }
+
+  clear() {
+    this.strokes = [];
+    this.redoStack = [];
+    this.currentStroke = null;
+    this.redraw();
+  }
+
+  hasStrokes() {
+    return this.strokes.length > 0;
+  }
+
+  loadFromJson(jsonStr) {
+    this.strokes = [];
+    this.redoStack = [];
+    this.currentStroke = null;
+    try {
+      const parsed = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+      if (parsed && Array.isArray(parsed.strokes)) {
+        this.strokes = parsed.strokes.map(s => ({
+          color: s.color || '#1E293B',
+          width: Number(s.width) || 3,
+          points: Array.isArray(s.points) ? s.points.map(p => [...p]) : []
+        }));
+      }
+    } catch (e) {}
+    this.redraw();
+  }
+
+  toJsonString() {
+    return JSON.stringify({
+      width: this.canvas ? this.canvas.width : 640,
+      height: this.canvas ? this.canvas.height : 320,
+      strokes: this.strokes
+    });
+  }
+
+  toPngBase64() {
+    if (!this.canvas) return '';
+    // 白背景合成したPNGを出力
+    const tmp = document.createElement('canvas');
+    tmp.width = this.canvas.width;
+    tmp.height = this.canvas.height;
+    const tctx = tmp.getContext('2d');
+    tctx.fillStyle = '#FFFFFF';
+    tctx.fillRect(0, 0, tmp.width, tmp.height);
+    tctx.drawImage(this.canvas, 0, 0);
+    return tmp.toDataURL('image/png').split(',')[1];
+  }
+
+  redraw() {
+    if (!this.ctx || !this.canvas) return;
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    const all = this.currentStroke ? [...this.strokes, this.currentStroke] : this.strokes;
+    all.forEach(s => {
+      if (!s.points || s.points.length === 0) return;
+      ctx.save();
+      ctx.strokeStyle = s.color;
+      ctx.fillStyle = s.color;
+      ctx.lineWidth = s.width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (s.points.length === 1) {
+        ctx.beginPath();
+        ctx.arc(s.points[0][0], s.points[0][1], s.width / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(s.points[0][0], s.points[0][1]);
+        for (let i = 1; i < s.points.length - 1; i++) {
+          const xc = (s.points[i][0] + s.points[i + 1][0]) / 2;
+          const yc = (s.points[i][1] + s.points[i + 1][1]) / 2;
+          ctx.quadraticCurveTo(s.points[i][0], s.points[i][1], xc, yc);
+        }
+        const last = s.points[s.points.length - 1];
+        ctx.lineTo(last[0], last[1]);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+}
+
+let mainMM = null;
+let modalMM = null;
+let mainPen = null;
+let modalPen = null;
+
 window.addEventListener('DOMContentLoaded', async () => {
+  mainMM = new MindMapEditor('main-mm-stage', 'main-mm-svg', 'main-mm-node-input');
+  modalMM = new MindMapEditor('modal-mm-stage', 'modal-mm-svg', 'modal-mm-node-input');
+  mainPen = new PenCanvasEditor('main-pen-canvas');
+  modalPen = new PenCanvasEditor('modal-pen-canvas');
+
   const ok = await restoreConfig();
   if (!ok) {
     openSettingsModal();
@@ -793,9 +1498,7 @@ function formatDateYMD(val) {
   if (!val) return '';
   const s = String(val).trim();
   if (!s) return '';
-  // 純粋な YYYY-MM-DD（タイムゾーン情報なし）はそのまま返す
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  // UTC ISO文字列（例: 2026-12-19T15:00:00.000Z）は端末のローカルタイムゾーン(JST)で年月日を復元
   const d = new Date(s);
   if (!isNaN(d.getTime())) {
     const y = d.getFullYear();
@@ -814,19 +1517,82 @@ function normalizeStatus(st) {
   return st === '対応中' ? '待ち' : (st || '未対応');
 }
 
-function getShortTarget(t) {
-  if (t['働きかけ先']) return t['働きかけ先'];
-  const m = t['議論の場'];
-  if (m === 'EG部長会') return 'EG部長';
-  if (m === '事推MTG') return '事推';
-  if (m === '管理者会議') return '管理者';
-  return '自己';
+function getTargetList(t) {
+  const raw = String(t['働きかけ先'] || '').trim();
+  if (raw) {
+    const arr = raw.split(',').map(s => s.trim()).filter(Boolean);
+    if (arr.length > 0) return arr;
+  }
+  const m = String(t['議論の場'] || '').trim();
+  if (m) {
+    const rev = { 'EG部長会': 'EG部長', '事推MTG': '事推', '管理者会議': '管理者', '自己対応': '自己' };
+    const arr = m.split(',').map(s => rev[s.trim()] || s.trim()).filter(Boolean);
+    if (arr.length > 0) return arr;
+  }
+  return ['自己'];
 }
 
+// ==========================================
+// 複数選択カテゴリー（働きかけ先）制御（未選択時は「自己」）
+// ==========================================
+function toggleMultiTarget(groupId, val) {
+  const container = document.getElementById(groupId);
+  if (!container) return;
+  const btns = Array.from(container.querySelectorAll('.opt-btn'));
+  const targetBtn = btns.find(b => b.dataset.val === val);
+  if (!targetBtn) return;
+
+  const currentlySelected = btns.filter(b => b.classList.contains('selected')).map(b => b.dataset.val);
+
+  if (targetBtn.classList.contains('selected')) {
+    targetBtn.classList.remove('selected');
+  } else {
+    // 「自己」のみ選択状態から他の相手を選んだ場合は「自己」を自動解除して切り替え
+    if (val !== '自己' && currentlySelected.length === 1 && currentlySelected[0] === '自己') {
+      const selfBtn = btns.find(b => b.dataset.val === '自己');
+      if (selfBtn) selfBtn.classList.remove('selected');
+    }
+    targetBtn.classList.add('selected');
+  }
+
+  // 未選択（0個）になったら自動的に「自己」を選択
+  const afterSelected = btns.filter(b => b.classList.contains('selected'));
+  if (afterSelected.length === 0) {
+    const selfBtn = btns.find(b => b.dataset.val === '自己');
+    if (selfBtn) selfBtn.classList.add('selected');
+  }
+
+  if (groupId === 'hint-target') {
+    state.hints.targets = getSelectedTargets(groupId);
+  }
+}
+
+function setMultiTargets(groupId, targets) {
+  const container = document.getElementById(groupId);
+  if (!container) return;
+  const valid = (Array.isArray(targets) && targets.length > 0) ? targets : ['自己'];
+  container.querySelectorAll('.opt-btn').forEach(b => {
+    b.classList.toggle('selected', valid.includes(b.dataset.val));
+  });
+  if (groupId === 'hint-target') {
+    state.hints.targets = [...valid];
+  }
+}
+
+function getSelectedTargets(groupId) {
+  const container = document.getElementById(groupId);
+  if (!container) return ['自己'];
+  const selected = Array.from(container.querySelectorAll('.opt-btn.selected')).map(b => b.dataset.val);
+  return selected.length > 0 ? selected : ['自己'];
+}
+
+// ==========================================
+// タスク一覧描画（OR条件フィルタ・複数バッジ対応）
+// ==========================================
 function renderTasks() {
   const wrap = document.getElementById('task-list');
   const list = state.dashboard.activeTasks.filter(t =>
-    state.meetingFilter === '全て' || getShortTarget(t) === state.meetingFilter
+    state.meetingFilter === '全て' || getTargetList(t).includes(state.meetingFilter)
   );
   document.getElementById('task-count-label').textContent = `${list.length}件`;
 
@@ -840,7 +1606,8 @@ function renderTasks() {
     const isUrgent = t['優先度'] === '緊急';
     const st = normalizeStatus(t['状態']);
     const deadline = formatDateYMD(t['締切日']);
-    const meetingLabel = getShortTarget(t);
+    const targets = getTargetList(t);
+    const targetBadges = targets.map(tg => `<span class="badge b-meeting">${esc(tg)}</span>`).join('');
 
     const leftActionLabel = st === '未対応' ? '⏳ 待ちにする' : '↩ 未対応に戻す';
     const leftActionBg = st === '未対応' ? '#D97706' : '#475569';
@@ -856,7 +1623,7 @@ function renderTasks() {
           <div class="task-main">
             <div class="task-top">
               <span class="badge ${isUrgent ? 'b-urgent' : 'b-todo'}">${esc(t['優先度'])}</span>
-              <span class="badge b-meeting">${esc(meetingLabel)}</span>
+              ${targetBadges}
               ${st === '待ち' ? '<span class="badge b-status-待ち">⏳ 待ち</span>' : ''}
               ${deadline ? `<span class="badge b-deadline">📅 ${esc(deadline)}</span>` : ''}
               ${t['画像URL'] ? `<a href="${esc(t['画像URL'])}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px; text-decoration:none;">🖼️</a>` : ''}
@@ -877,10 +1644,10 @@ function renderTasks() {
 }
 
 // ==========================================
-// 左右フリック（スワイプ）＆タップ編集ジェスチャー制御（スマホ・PC両対応）
+// 左右フリック（スワイプ）＆タップ編集ジェスチャー制御（タスク一覧）
 // ==========================================
 function attachSwipeHandlers() {
-  document.querySelectorAll('.swipe-wrap').forEach(wrap => {
+  document.querySelectorAll('#task-list .swipe-wrap').forEach(wrap => {
     const card = wrap.querySelector('.task-card');
     const bg = wrap.querySelector('.swipe-bg');
     const bgLeft = wrap.querySelector('.swipe-bg-left');
@@ -935,19 +1702,17 @@ function attachSwipeHandlers() {
       }
     });
 
-    const finishGesture = e => {
+    const finishGesture = () => {
       if (!isPointerDown) return;
       isPointerDown = false;
       card.classList.remove('dragging');
 
       if (isHorizontalSwipe) {
         if (currentX > 75) {
-          // 右フリック → 対応済（非表示）
           card.style.transform = 'translateX(100%)';
           setTimeout(() => changeTaskStatus(taskId, '対応済'), 140);
           return;
         } else if (currentX < -75) {
-          // 左フリック → 未対応 ⇔ 待ち トグル
           card.style.transform = 'translateX(0)';
           bgLeft.style.opacity = 0;
           bgRight.style.opacity = 0;
@@ -955,7 +1720,6 @@ function attachSwipeHandlers() {
           return;
         }
       } else if (Math.abs(currentX) < 8) {
-        // タップ（クリック） → タスク編集画面を開く
         openEditTaskModal(taskId);
       }
 
@@ -970,7 +1734,7 @@ function attachSwipeHandlers() {
 }
 
 // ==========================================
-// 上下ドラッグ＆ドロップ並べ替え制御（GPU高速描画・多段一括移動・残像ゼロ版）
+// 上下ドラッグ＆ドロップ並べ替え制御（GPU高速描画・多段一括移動）
 // ==========================================
 let activeDragCleanup = null;
 
@@ -992,7 +1756,6 @@ function attachDragSortHandlers() {
   if (!container) return;
 
   container.querySelectorAll('.drag-handle').forEach(handle => {
-    // iOS Safariでのタッチスクロール割り込みを確実に防止
     handle.addEventListener('touchmove', e => {
       e.preventDefault();
     }, { passive: false });
@@ -1002,9 +1765,7 @@ function attachDragSortHandlers() {
       e.preventDefault();
       e.stopPropagation();
 
-      if (activeDragCleanup) {
-        activeDragCleanup();
-      }
+      if (activeDragCleanup) activeDragCleanup();
       cleanupDragArtifacts();
 
       const items = Array.from(container.querySelectorAll('.swipe-wrap'));
@@ -1012,16 +1773,14 @@ function attachDragSortHandlers() {
       const sourceIndex = items.indexOf(sourceWrap);
       if (sourceIndex === -1 || items.length <= 1) return;
 
-      // 開始時に1回だけ全カードの位置・高さを計測（ドラッグ中のリフローをゼロにする）
       const rects = items.map(el => el.getBoundingClientRect());
       const sourceRect = rects[sourceIndex];
-      const slotHeight = sourceRect.height + 7; // カード高さ + margin-bottom(7px)
+      const slotHeight = sourceRect.height + 7;
       const initialMidYs = rects.map(r => r.top + r.height / 2);
       const initialSourceMidY = initialMidYs[sourceIndex];
       const startClientY = e.clientY;
       const initialScrollY = window.scrollY;
 
-      // 浮遊ゴースト生成（transformのみで移動させるためtop/leftは初期値固定）
       const ghost = sourceWrap.cloneNode(true);
       ghost.classList.add('drag-ghost');
       ghost.style.width = sourceRect.width + 'px';
@@ -1050,26 +1809,19 @@ function attachDragSortHandlers() {
         const dy = latestClientY - startClientY;
         ghost.style.transform = `translate3d(0, ${dy}px, 0) scale(1.02)`;
 
-        // ページスクロール量を加味した現在のゴースト中心Y座標
         const scrollDelta = window.scrollY - initialScrollY;
         const currentGhostMidY = initialSourceMidY + dy + scrollDelta;
 
         let newTarget = sourceIndex;
         if (currentGhostMidY > initialSourceMidY) {
           for (let i = sourceIndex + 1; i < items.length; i++) {
-            if (currentGhostMidY > initialMidYs[i]) {
-              newTarget = i;
-            } else {
-              break;
-            }
+            if (currentGhostMidY > initialMidYs[i]) newTarget = i;
+            else break;
           }
         } else if (currentGhostMidY < initialSourceMidY) {
           for (let i = sourceIndex - 1; i >= 0; i--) {
-            if (currentGhostMidY < initialMidYs[i]) {
-              newTarget = i;
-            } else {
-              break;
-            }
+            if (currentGhostMidY < initialMidYs[i]) newTarget = i;
+            else break;
           }
         }
 
@@ -1078,26 +1830,19 @@ function attachDragSortHandlers() {
           for (let i = 0; i < items.length; i++) {
             if (i === sourceIndex) continue;
             let shift = 0;
-            if (sourceIndex < targetIndex && i > sourceIndex && i <= targetIndex) {
-              shift = -slotHeight;
-            } else if (sourceIndex > targetIndex && i >= targetIndex && i < sourceIndex) {
-              shift = slotHeight;
-            }
+            if (sourceIndex < targetIndex && i > sourceIndex && i <= targetIndex) shift = -slotHeight;
+            else if (sourceIndex > targetIndex && i >= targetIndex && i < sourceIndex) shift = slotHeight;
             items[i].style.transform = shift !== 0 ? `translate3d(0, ${shift}px, 0)` : '';
           }
         }
       };
 
-      // 画面上下端付近での滑らかな自動スクロール
       const runAutoScroll = () => {
         if (isFinished) return;
         const edgeZone = 85;
         let scrollStep = 0;
-        if (latestClientY < edgeZone) {
-          scrollStep = -Math.ceil((edgeZone - latestClientY) / 8);
-        } else if (latestClientY > window.innerHeight - edgeZone) {
-          scrollStep = Math.ceil((latestClientY - (window.innerHeight - edgeZone)) / 8);
-        }
+        if (latestClientY < edgeZone) scrollStep = -Math.ceil((edgeZone - latestClientY) / 8);
+        else if (latestClientY > window.innerHeight - edgeZone) scrollStep = Math.ceil((latestClientY - (window.innerHeight - edgeZone)) / 8);
         if (scrollStep !== 0) {
           window.scrollBy(0, scrollStep);
           if (!rafId) rafId = requestAnimationFrame(updatePositions);
@@ -1110,9 +1855,7 @@ function attachDragSortHandlers() {
         if (isFinished) return;
         moveEv.preventDefault();
         latestClientY = moveEv.clientY;
-        if (!rafId) {
-          rafId = requestAnimationFrame(updatePositions);
-        }
+        if (!rafId) rafId = requestAnimationFrame(updatePositions);
       };
 
       const finishDrag = async (commitOrder) => {
@@ -1133,7 +1876,6 @@ function attachDragSortHandlers() {
 
         if (!commitOrder || targetIndex === sourceIndex) return;
 
-        // 表示中リストの順序を配列上で一括入れ替え
         const visibleIds = items.map(el => el.dataset.taskId);
         const [movedId] = visibleIds.splice(sourceIndex, 1);
         visibleIds.splice(targetIndex, 0, movedId);
@@ -1190,7 +1932,7 @@ async function changeTaskStatus(taskId, newStatus) {
 }
 
 // ==========================================
-// タスク編集モーダル（一覧タップで遷移）
+// タスク編集モーダル（複数選択・動的拡張・AI深掘り対応）
 // ==========================================
 function openEditTaskModal(taskId) {
   const task = state.dashboard.activeTasks.find(t => String(t['タスクID']) === String(taskId));
@@ -1200,19 +1942,19 @@ function openEditTaskModal(taskId) {
   const deadline = formatDateYMD(task['締切日']);
 
   document.getElementById('edit-task-id').value = task['タスクID'];
-  document.getElementById('edit-task-content').value = task['内容'] || '';
-  document.getElementById('edit-task-target').value = task['働きかけ先'] || '自己';
+  const contentEl = document.getElementById('edit-task-content');
+  contentEl.value = task['内容'] || '';
+
+  setMultiTargets('edit-target-group', getTargetList(task));
   document.getElementById('edit-task-priority').value = task['優先度'] || 'TODO';
   document.getElementById('edit-task-date').value = deadline;
   state.editOrigDate = deadline;
 
-  // ステータスボタン選択反映
   state.editStatus = st;
   document.querySelectorAll('#edit-status-group .opt-btn').forEach(b => {
     b.classList.toggle('selected', b.dataset.val === st);
   });
 
-  // 日付の有無に応じてカレンダー選択欄を制御（空白時は非表示、日付あり時は私用デフォルト表示）
   onEditDateChange();
 
   const imgWrap = document.getElementById('edit-task-img-wrap');
@@ -1224,6 +1966,7 @@ function openEditTaskModal(taskId) {
   }
 
   openModal('modal-edit-task');
+  setTimeout(() => autoResizeTextarea(contentEl), 30);
 }
 
 function onEditCalChange() {
@@ -1245,7 +1988,7 @@ function onEditDateChange() {
   const sel = document.getElementById('edit-task-cal');
   if (d) {
     wrap.style.display = 'block';
-    sel.value = ''; // デフォルトは「登録しない」
+    sel.value = '';
   } else {
     wrap.style.display = 'none';
     sel.value = '';
@@ -1261,7 +2004,7 @@ function clearEditDate() {
 async function saveEditedTask() {
   const taskId = document.getElementById('edit-task-id').value;
   const content = document.getElementById('edit-task-content').value.trim();
-  const target = document.getElementById('edit-task-target').value;
+  const targets = getSelectedTargets('edit-target-group');
   const priority = document.getElementById('edit-task-priority').value;
   const newDate = document.getElementById('edit-task-date').value || '';
   const calType = newDate ? (document.getElementById('edit-task-cal').value || '') : '';
@@ -1279,7 +2022,7 @@ async function saveEditedTask() {
       taskId,
       status: state.editStatus,
       content,
-      target,
+      target: targets.join(','),
       priority,
       deadline: newDate,
       calendar_type: calType,
@@ -1294,14 +2037,29 @@ async function saveEditedTask() {
 }
 
 // ==========================================
-// 新規入力（日付入力時のみカレンダー選択を表示しデフォルト私用をセット）
+// 新規入力（テキスト / マインドマップ / ペン入力 / 写真）
 // ==========================================
 function setInputMode(mode) {
   state.inputMode = mode;
-  ['手動', '写真'].forEach(m => {
-    document.getElementById('mode-btn-' + m).classList.toggle('active', m === mode);
-    document.getElementById('input-mode-' + m).style.display = (m === mode) ? 'block' : 'none';
+  ['手動', 'マインドマップ', 'ペン入力', '写真'].forEach(m => {
+    const btn = document.getElementById('mode-btn-' + m);
+    const panel = document.getElementById('input-mode-' + m);
+    if (btn) btn.classList.toggle('active', m === mode);
+    if (panel) panel.style.display = (m === mode) ? 'block' : 'none';
   });
+
+  // マインドマップ・ペン入力選択時は自動的に種別を「アイディア」へ連動
+  if (mode === 'マインドマップ' || mode === 'ペン入力') {
+    state.hints.category = 'アイディア';
+    resetOptGroup('hint-category', 'アイディア');
+    document.getElementById('task-attr-wrap').style.display = 'none';
+    onInputDateChange();
+    if (mode === 'マインドマップ' && mainMM) {
+      setTimeout(() => mainMM.render(), 20);
+    }
+  } else if (mode === '手動') {
+    setTimeout(() => autoResizeTextarea(document.getElementById('manual-text')), 20);
+  }
 }
 
 function selectOpt(groupId, btn, val) {
@@ -1312,7 +2070,6 @@ function selectOpt(groupId, btn, val) {
     document.getElementById('task-attr-wrap').style.display = (val === 'タスク') ? 'block' : 'none';
     onInputDateChange();
   }
-  if (groupId === 'hint-target') state.hints.target = val;
   if (groupId === 'hint-priority') state.hints.priority = val;
   if (groupId === 'hint-cal-type') {
     state.hints.calendar_type = val;
@@ -1325,6 +2082,7 @@ function selectOpt(groupId, btn, val) {
   }
   if (groupId === 'ev-cal-vis') state.evCalVisibility = val;
   if (groupId === 'edit-status-group') state.editStatus = val;
+  if (groupId === 'edit-idea-status-group') state.editIdeaStatus = val;
 }
 
 function updateInputVisVisibility() {
@@ -1407,32 +2165,77 @@ function resetOptGroup(groupId, defaultVal) {
 }
 
 function resetInputForm() {
-  // テキスト・日付・時刻・写真のクリア
-  document.getElementById('manual-text').value = '';
+  const manualEl = document.getElementById('manual-text');
+  manualEl.value = '';
+  autoResizeTextarea(manualEl);
+
   document.getElementById('manual-date').value = '';
   clearInputTimes();
   document.getElementById('photo-memo').value = '';
+  document.getElementById('pen-memo').value = '';
   clearPhotoSelection();
+  if (mainMM) mainMM.reset();
+  if (mainPen) mainPen.clear();
 
-  // 内部状態（種別・働きかけ先・優先度・カレンダー登録・公開設定）を初期値へリセット
-  state.hints = { category: 'タスク', target: '自己', priority: 'TODO', calendar_type: '', calendar_visibility: 'public' };
+  state.hints = { category: 'タスク', targets: ['自己'], priority: 'TODO', calendar_type: '', calendar_visibility: 'public' };
 
-  // 各選択ボタンのUI表示を初期値へ戻す
   resetOptGroup('hint-category', 'タスク');
-  resetOptGroup('hint-target', '自己');
+  setMultiTargets('hint-target', ['自己']);
   resetOptGroup('hint-priority', 'TODO');
   resetOptGroup('hint-cal-type', '');
   resetOptGroup('hint-cal-vis', 'public');
 
-  // タスク属性エリアを再表示し、入力モードをテキストへ戻す
   document.getElementById('task-attr-wrap').style.display = 'block';
   setInputMode('手動');
   onInputDateChange();
 }
 
-function getCurrentInputText() {
-  if (state.inputMode === '手動') return document.getElementById('manual-text').value.trim();
-  return document.getElementById('photo-memo').value.trim();
+function formatAutoPenTitle() {
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  return `手書きアイディア (${mm}/${dd} ${hh}:${min})`;
+}
+
+function getCurrentInputBundle() {
+  if (state.inputMode === '手動') {
+    return {
+      text: document.getElementById('manual-text').value.trim(),
+      mindmapJson: '',
+      penJson: '',
+      imageBase64: '',
+      imageMimeType: ''
+    };
+  }
+  if (state.inputMode === 'マインドマップ') {
+    return {
+      text: mainMM ? mainMM.toOutlineText().trim() : '',
+      mindmapJson: mainMM ? mainMM.toJsonString() : '',
+      penJson: '',
+      imageBase64: '',
+      imageMimeType: ''
+    };
+  }
+  if (state.inputMode === 'ペン入力') {
+    const memo = document.getElementById('pen-memo').value.trim();
+    const hasStrokes = mainPen && mainPen.hasStrokes();
+    return {
+      text: memo || (hasStrokes ? formatAutoPenTitle() : ''),
+      mindmapJson: '',
+      penJson: hasStrokes ? mainPen.toJsonString() : '',
+      imageBase64: hasStrokes ? mainPen.toPngBase64() : '',
+      imageMimeType: hasStrokes ? 'image/png' : ''
+    };
+  }
+  return {
+    text: document.getElementById('photo-memo').value.trim(),
+    mindmapJson: '',
+    penJson: '',
+    imageBase64: state.photoBase64,
+    imageMimeType: state.photoMimeType
+  };
 }
 
 function handlePhotoSelect(e) {
@@ -1459,13 +2262,18 @@ function handlePhotoSelect(e) {
   reader.readAsDataURL(file);
 }
 
+// 【基本フロー】そのまま本登録
 async function submitDirectItem() {
-  const text = getCurrentInputText();
+  const bundle = getCurrentInputBundle();
   const evDate = document.getElementById('manual-date').value || '';
   const startRaw = (state.hints.category === '予定' && evDate) ? (document.getElementById('manual-start').value || '') : '';
   const endRaw = (state.hints.category === '予定' && evDate) ? (document.getElementById('manual-end').value || '') : '';
 
-  if (!text) {
+  if (state.inputMode === 'ペン入力' && (!mainPen || !mainPen.hasStrokes())) {
+    showToast('手書きキャンバスに描画してください');
+    return;
+  }
+  if (!bundle.text) {
     showToast(state.inputMode === '写真' ? 'タイトル／補足メモを入力してください' : '内容を入力してください');
     return;
   }
@@ -1480,11 +2288,12 @@ async function submitDirectItem() {
     return;
   }
 
+  const targets = getSelectedTargets('hint-target');
   const payload = {
     inputType: state.inputMode,
-    content: text,
+    content: bundle.text,
     category: state.hints.category || 'タスク',
-    target: state.hints.target || '自己',
+    target: targets.join(','),
     priority: state.hints.priority || 'TODO',
     event_date: evDate,
     is_all_day: timeCheck.isAllDay,
@@ -1492,8 +2301,10 @@ async function submitDirectItem() {
     end_time: timeCheck.endTime,
     calendar_type: evDate ? (state.hints.calendar_type || '') : '',
     calendar_visibility: (evDate && state.hints.calendar_type === '公用') ? (state.hints.calendar_visibility || 'public') : '',
-    imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
-    imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
+    imageBase64: bundle.imageBase64,
+    imageMimeType: bundle.imageMimeType,
+    mindmapJson: bundle.mindmapJson,
+    penJson: bundle.penJson
   };
 
   resetInputForm();
@@ -1507,66 +2318,196 @@ async function submitDirectItem() {
   }
 }
 
-function handleAiSubmitClick() {
-  if (state.inputMode === '写真') {
-    if (!state.photoBase64) {
+// ==========================================
+// AI深掘り・思考拡張（2段階プロンプト骨子編集 → GO実行 → 確認待ちへ移動）
+// ==========================================
+function buildDefaultPromptOutline(sourceText, category) {
+  return [
+    `【深掘りの役割】優秀な組織マネージャー 兼 経営コンサルタント`,
+    `【対象種別】${category}`,
+    `【思考拡張の方向性】`,
+    `1. 入力された言葉の裏にある「真のニーズ・本質的課題（なぜこれが重要か）」を構造化する`,
+    `2. 現場運営・組織マネジメントの視点から、見落としがちな論点やリスク、関係者の巻き込み方を洗い出す`,
+    `3. 思考を広げる具体的な打ち手・アクション案を2〜3個提案する`
+  ].join('\n');
+}
+
+async function openAiDeepDiveModal(sourceType, targetId = '') {
+  let sourceText = '';
+  let inputType = '手動';
+  let hints = {};
+  let imageBase64 = '';
+  let imageMimeType = '';
+  let mindmapJson = '';
+  let penJson = '';
+
+  if (sourceType === 'new') {
+    const bundle = getCurrentInputBundle();
+    if (state.inputMode === '写真' && !bundle.imageBase64) {
       showToast('写真を選択または撮影してください');
       return;
     }
-    const memo = document.getElementById('photo-memo').value.trim();
-    document.getElementById('conf-preview-img').src = `data:${state.photoMimeType};base64,${state.photoBase64}`;
-    document.getElementById('conf-preview-text').textContent = memo ? `補足メモ: ${memo}` : '（補足メモなし）';
-    openModal('modal-confidential');
-  } else {
-    const text = getCurrentInputText();
-    if (!text) {
+    if (state.inputMode === 'ペン入力' && (!mainPen || !mainPen.hasStrokes())) {
+      showToast('手書きキャンバスに描画してください');
+      return;
+    }
+    if (!bundle.text && !bundle.imageBase64) {
       showToast('内容を入力してください');
       return;
     }
-    executeAiSend();
+    sourceText = bundle.text || '（添付画像から内容を読み取り深掘り）';
+    inputType = state.inputMode;
+    imageBase64 = bundle.imageBase64;
+    imageMimeType = bundle.imageMimeType;
+    mindmapJson = bundle.mindmapJson;
+    penJson = bundle.penJson;
+
+    const manualDate = document.getElementById('manual-date').value || '';
+    const startRaw = (state.hints.category === '予定' && manualDate) ? (document.getElementById('manual-start').value || '') : '';
+    const endRaw = (state.hints.category === '予定' && manualDate) ? (document.getElementById('manual-end').value || '') : '';
+    const timeCheck = validateTimeRange(startRaw, endRaw);
+    if (!timeCheck.valid) {
+      showToast(timeCheck.message, 3500);
+      return;
+    }
+    const targets = getSelectedTargets('hint-target');
+    hints = {
+      category: state.hints.category || 'タスク',
+      target: targets.join(','),
+      priority: state.hints.priority || 'TODO',
+      calendar_type: manualDate ? (state.hints.calendar_type || '') : '',
+      calendar_visibility: (manualDate && state.hints.calendar_type === '公用') ? (state.hints.calendar_visibility || 'public') : '',
+      event_date: manualDate,
+      is_all_day: timeCheck.isAllDay,
+      start_time: timeCheck.startTime,
+      end_time: timeCheck.endTime
+    };
+  } else if (sourceType === 'task') {
+    sourceText = document.getElementById('edit-task-content').value.trim();
+    if (!sourceText) {
+      showToast('タスク内容を入力してください');
+      return;
+    }
+    const targets = getSelectedTargets('edit-target-group');
+    const deadline = document.getElementById('edit-task-date').value || '';
+    const calType = deadline ? (document.getElementById('edit-task-cal').value || '') : '';
+    const calVis = (calType === '公用') ? (document.getElementById('edit-task-vis').value || 'public') : '';
+    hints = {
+      category: 'タスク',
+      target: targets.join(','),
+      priority: document.getElementById('edit-task-priority').value || 'TODO',
+      event_date: deadline,
+      calendar_type: calType,
+      calendar_visibility: calVis
+    };
+    closeModal('modal-edit-task');
+  } else if (sourceType === 'idea') {
+    sourceText = document.getElementById('edit-idea-content').value.trim();
+    if (!sourceText) {
+      showToast('アイディア内容を入力してください');
+      return;
+    }
+    mindmapJson = state.editIdeaMindmapJson || '';
+    penJson = state.editIdeaPenJson || '';
+    if (state.editIdeaPenUpdated && state.editIdeaPenBase64) {
+      imageBase64 = state.editIdeaPenBase64;
+      imageMimeType = 'image/png';
+    }
+    hints = {
+      category: 'アイディア',
+      target: '自己',
+      priority: 'TODO'
+    };
+    closeModal('modal-edit-idea');
+  }
+
+  state.aiCtx = {
+    sourceType,
+    targetId,
+    inputType,
+    sourceText,
+    hints,
+    imageBase64,
+    imageMimeType,
+    mindmapJson,
+    penJson
+  };
+
+  // モーダル1を開いてプロンプト骨子の初期案を提示
+  document.getElementById('ai-prompt-source-preview').textContent = sourceText;
+  document.getElementById('ai-prompt-img-warn').style.display = (inputType === '写真' && imageBase64) ? 'block' : 'none';
+  const outlineEl = document.getElementById('ai-prompt-outline');
+  outlineEl.value = buildDefaultPromptOutline(sourceText, hints.category || 'タスク');
+  openModal('modal-ai-prompt');
+  setTimeout(() => autoResizeTextarea(outlineEl), 30);
+
+  // バックエンドから文脈に合わせた骨子案を非同期取得（取得できたら反映、失敗時はデフォルト骨子を維持）
+  try {
+    const res = await callApi('generatePromptOutline', {
+      sourceText,
+      category: hints.category || 'タスク'
+    });
+    if (res && res.outline && document.getElementById('modal-ai-prompt').classList.contains('open')) {
+      outlineEl.value = res.outline;
+      autoResizeTextarea(outlineEl);
+    }
+  } catch (e) {
+    // 骨子取得失敗時も標準骨子でそのまま編集・GO可能
   }
 }
 
-async function executeAiSend() {
-  closeModal('modal-confidential');
-  const manualDate = document.getElementById('manual-date').value || '';
-  const startRaw = (state.hints.category === '予定' && manualDate) ? (document.getElementById('manual-start').value || '') : '';
-  const endRaw = (state.hints.category === '予定' && manualDate) ? (document.getElementById('manual-end').value || '') : '';
-  const timeCheck = validateTimeRange(startRaw, endRaw);
-  if (!timeCheck.valid) {
-    showToast(timeCheck.message, 3500);
+async function executeAiDeepDiveGo() {
+  const promptOutline = document.getElementById('ai-prompt-outline').value.trim();
+  if (!promptOutline) {
+    showToast('プロンプト骨子を入力してください');
     return;
   }
-  const hintsObj = {
-    category: state.hints.category,
-    target: state.hints.target,
-    priority: state.hints.priority,
-    calendar_type: manualDate ? (state.hints.calendar_type || '') : '',
-    calendar_visibility: (manualDate && state.hints.calendar_type === '公用') ? (state.hints.calendar_visibility || 'public') : '',
-    event_date: manualDate,
-    is_all_day: timeCheck.isAllDay,
-    start_time: timeCheck.startTime,
-    end_time: timeCheck.endTime
-  };
+
+  const ctx = { ...state.aiCtx };
+  closeModal('modal-ai-prompt');
+
+  if (ctx.sourceType === 'new') {
+    resetInputForm();
+  }
+
+  // GO実行と同時に「確認待ち」タブへ移動し、次のアクションを再開可能にする
+  switchTab('drafts', document.getElementById('nav-drafts'));
+
+  // 処理中プレースホルダーを即座に確認待ち画面へ描画
+  const tempId = 'TMP-' + Date.now();
+  state.dashboard.pendingDrafts.unshift({
+    'ドラフトID': tempId,
+    '入力方式': ctx.inputType,
+    '処理状態': 'AI処理中',
+    '生テキスト': ctx.sourceText,
+    '画像URL': '',
+    'AI提案JSON': '{}',
+    '不足情報JSON': '[]',
+    '更新日時': '実行中...'
+  });
+  renderDrafts();
+  showToast('🚀 AI深掘り分析を開始しました（確認待ちで進行中）', 3000);
 
   const payload = {
-    inputType: state.inputMode,
-    rawText: getCurrentInputText(),
-    hints: hintsObj,
-    imageBase64: state.inputMode === '写真' ? state.photoBase64 : '',
-    imageMimeType: state.inputMode === '写真' ? state.photoMimeType : ''
+    inputType: ctx.inputType,
+    rawText: ctx.sourceText,
+    promptOutline,
+    editTargetType: ctx.sourceType, // 'new' | 'task' | 'idea'
+    editTargetId: ctx.targetId,
+    hints: ctx.hints,
+    imageBase64: ctx.imageBase64,
+    imageMimeType: ctx.imageMimeType,
+    mindmapJson: ctx.mindmapJson,
+    penJson: ctx.penJson
   };
 
-  resetInputForm();
-
-  showToast('AI解析を開始しました（完了後「確認待ち」タブへ入ります）', 3500);
   try {
     await callApi('createAndAnalyzeDraft', payload);
     await loadDashboard();
-    showToast('✨ AI解析完了！「確認待ち」タブで最終確認してください', 3500);
+    showToast('✨ AI深掘り提案が完了しました！確認待ちで内容をご確認ください', 3500);
   } catch (e) {
     await loadDashboard();
-    showToast('AI解析エラーが発生しました。「確認待ち」タブから再解析できます: ' + e.message, 4500);
+    showToast('AI解析エラー: ' + e.message, 4500);
   }
 }
 
@@ -1595,21 +2536,23 @@ function renderDrafts() {
 
     if (st === 'AI処理中' || st === 'AI解析エラー') {
       const errMsg = prop.error ? `（詳細: ${prop.error}）` : '';
+      const isProcessing = st === 'AI処理中';
       return `
         <div class="card">
           <div class="card-header">
             <div class="badges">
               <span class="badge b-meeting">${esc(d['入力方式'])}入力</span>
-              <span class="badge ${st === 'AI解析エラー' ? 'b-urgent' : 'b-status-待ち'}">${st === 'AI解析エラー' ? '⚠️ AI解析エラー' : '⏳ AI処理中（停止中）'}</span>
+              <span class="badge ${st === 'AI解析エラー' ? 'b-urgent' : 'b-status-待ち'}">${st === 'AI解析エラー' ? '⚠️ AI解析エラー' : '⏳ AI深掘り分析中...'}</span>
             </div>
             <span class="card-meta">${esc(String(d['更新日時']).slice(5, 16))}</span>
           </div>
           ${d['画像URL'] ? `<div style="margin:6px 0;"><a href="${esc(d['画像URL'])}" target="_blank" style="font-size:13px;">🖼️ 保存済みの元画像を見る</a></div>` : ''}
           <div class="card-body" style="font-size:13px; color:var(--muted);">${esc(d['生テキスト'] || '画像データ保存済')}${esc(errMsg)}</div>
+          ${!String(id).startsWith('TMP-') ? `
           <div class="card-actions" style="margin-top:10px;">
-            <button type="button" class="btn btn-primary" style="flex:2;" id="btn-retry-${id}" onclick="retryDraftAnalysis('${id}')">🔄 再度画像処理して予定抽出する</button>
+            <button type="button" class="btn btn-primary" style="flex:2;" id="btn-retry-${id}" onclick="retryDraftAnalysis('${id}')">${isProcessing ? '🔄 再試行する' : '🔄 再度解析を実行する'}</button>
             <button type="button" class="btn btn-outline" style="flex:1;" onclick="discardDraftItem('${id}')">✕ 削除</button>
-          </div>
+          </div>` : ''}
         </div>`;
     }
 
@@ -1620,6 +2563,11 @@ function renderDrafts() {
     const initVis = (initCal === '公用' && prop.calendar_visibility === 'private') ? 'private' : 'public';
     const initStart = (prop.start_time && String(prop.start_time).includes(':')) ? String(prop.start_time).slice(0, 5) : '';
     const initEnd = (prop.end_time && String(prop.end_time).includes(':')) ? String(prop.end_time).slice(0, 5) : '';
+    const selectedTargets = String(prop.target || '自己').split(',').map(s => s.trim()).filter(Boolean);
+    const isUpdateExisting = (prop.edit_target_type === 'task' || prop.edit_target_type === 'idea') && prop.edit_target_id;
+    const okBtnLabel = isUpdateExisting
+      ? '✓ OK（元の項目へ反映）'
+      : (cat === '予定' ? '📅 予定として登録（OK）' : '✓ OK（本登録）');
 
     return `
       <div class="card">
@@ -1627,9 +2575,10 @@ function renderDrafts() {
           <div class="badges">
             <span class="badge b-meeting">${esc(d['入力方式'])}入力</span>
             <span class="badge ${st === '確認待ち' ? 'b-status-待ち' : 'b-urgent'}">${esc(st)}</span>
+            ${isUpdateExisting ? '<span class="badge b-mm">既存アイテム更新</span>' : ''}
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
-            ${d['画像URL'] ? `<button type="button" class="btn btn-outline btn-sm" id="btn-retry-${id}" onclick="retryDraftAnalysis('${id}')">🔄 再解析</button>` : ''}
+            <button type="button" class="btn btn-outline btn-sm" id="btn-retry-${id}" onclick="retryDraftAnalysis('${id}')">🔄 再解析</button>
             <span class="card-meta">${esc(String(d['更新日時']).slice(5, 16))}</span>
           </div>
         </div>
@@ -1652,24 +2601,19 @@ function renderDrafts() {
           <option value="予定" ${cat==='予定'?'selected':''}>予定</option>
         </select>
 
-        <label class="field-label">${st === 'NG退避(手動待ち)' ? '手動入力内容' : 'AI作成短文（直接編集も可）'}</label>
-        <textarea id="drf-text-${id}" style="min-height:68px;">${esc(summary)}</textarea>
+        <label class="field-label">${st === 'NG退避(手動待ち)' ? '手動入力内容' : '要点まとめ ＋ AI深掘り提案（直接編集可）'}</label>
+        <textarea id="drf-text-${id}" class="auto-grow" oninput="autoResizeTextarea(this)">${esc(summary)}</textarea>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-          <div>
-            <label class="field-label">働きかけ先（タスク時）</label>
-            <select id="drf-target-${id}">
-              ${['EG部長','事推','管理者','自己'].map(t => `<option value="${t}" ${(prop.target||'自己')===t?'selected':''}>${t}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label class="field-label">優先度（タスク時）</label>
-            <select id="drf-prio-${id}">
-              <option value="TODO" ${(prop.priority||'TODO')==='TODO'?'selected':''}>TODO</option>
-              <option value="緊急" ${prop.priority==='緊急'?'selected':''}>緊急</option>
-            </select>
-          </div>
+        <label class="field-label">働きかけ先（タスク時・複数選択可）</label>
+        <div class="option-grid" id="drf-target-group-${id}">
+          ${TARGET_LIST.map(t => `<button type="button" class="opt-btn ${selectedTargets.includes(t)?'selected':''}" data-val="${t}" onclick="toggleMultiTarget('drf-target-group-${id}', '${t}')">${t}</button>`).join('')}
         </div>
+
+        <label class="field-label">優先度（タスク時）</label>
+        <select id="drf-prio-${id}">
+          <option value="TODO" ${(prop.priority||'TODO')==='TODO'?'selected':''}>TODO</option>
+          <option value="緊急" ${prop.priority==='緊急'?'selected':''}>緊急</option>
+        </select>
 
         <div style="margin-top:6px;">
           <label class="field-label">締切日／実施日（任意・空白時はカレンダー登録なし）</label>
@@ -1702,11 +2646,13 @@ function renderDrafts() {
         </div>
 
         <div class="card-actions" style="margin-top:12px;">
-          <button class="btn btn-success" style="flex:2;" onclick="confirmDraftItem('${id}', '${esc(prop.event_memo||'')}')">${cat === '予定' ? '📅 予定として登録（OK）' : '✓ OK（本登録）'}</button>
+          <button class="btn btn-success" style="flex:2;" onclick="confirmDraftItem('${id}', '${esc(prop.event_memo||'')}')">${okBtnLabel}</button>
           ${st === '確認待ち' ? `<button class="btn btn-danger" style="flex:1;" onclick="rejectDraftItem('${id}')">✕ NG退避</button>` : ''}
         </div>
       </div>`;
   }).join('');
+
+  setTimeout(resizeAllAutoGrow, 20);
 }
 
 function onDraftCalChange(id) {
@@ -1729,7 +2675,7 @@ function onDraftDateChange(id) {
   const sel = document.getElementById('drf-cal-' + id);
   if (d) {
     wrap.style.display = 'block';
-    sel.value = ''; // デフォルトは「登録しない」
+    sel.value = '';
   } else {
     wrap.style.display = 'none';
     sel.value = '';
@@ -1791,10 +2737,12 @@ async function confirmDraftItem(id, eventMemo) {
   }
   const calVal = evDate ? (document.getElementById('drf-cal-' + id).value || '') : '';
   const calVis = (calVal === '公用') ? (document.getElementById('drf-vis-' + id)?.value || 'public') : '';
+  const targets = getSelectedTargets('drf-target-group-' + id);
+
   const finalData = {
     category: cat,
     summary_text: document.getElementById('drf-text-' + id).value.trim(),
-    target: document.getElementById('drf-target-' + id).value,
+    target: targets.join(','),
     priority: document.getElementById('drf-prio-' + id).value,
     event_date: evDate,
     calendar_type: calVal,
@@ -1817,11 +2765,11 @@ async function retryDraftAnalysis(id) {
   const btn = document.getElementById('btn-retry-' + id);
   if (btn) {
     btn.disabled = true;
-    btn.textContent = '⏳ 画像を再解析中...';
+    btn.textContent = '⏳ 再解析中...';
   }
-  showToast('保存済み画像を再解析しています...', 4000);
+  showToast('再度AI深掘り分析を実行しています...', 4000);
   try {
-    await callApi('retryAnalyzeDraft', { draftId: id, preferSchedule: true });
+    await callApi('retryAnalyzeDraft', { draftId: id });
     await loadDashboard();
     showToast('✨ 再解析が完了しました！内容を確認して登録してください', 3500);
   } catch (e) {
@@ -1851,32 +2799,245 @@ async function rejectDraftItem(id) {
 }
 
 // ==========================================
-// アイディア帳＆AI効率化提案
+// アイディア帳（一覧描画・右フリック削除・タップ編集・マインドマップ/ペン再編集）
 // ==========================================
 function renderIdeas() {
   const wrap = document.getElementById('idea-list');
   const list = state.dashboard.ideas;
+  const cntEl = document.getElementById('idea-count-label');
+  if (cntEl) cntEl.textContent = `${list.length}件`;
+
   if (list.length === 0) {
     wrap.innerHTML = '<div class="empty-state">まだアイディアがありません</div>';
     return;
   }
-  wrap.innerHTML = list.map(i => `
-    <div class="card">
-      <div class="card-header">
-        <div class="badges">
-          <span class="badge ${i['状態']==='検討中'?'b-status-待ち':'b-status-ok'}">${esc(i['状態'])}</span>
-          <span class="badge b-meeting">${esc(i['発生源'])}</span>
+
+  wrap.innerHTML = list.map(i => {
+    const id = i['アイディアID'];
+    const hasMM = Boolean(i['マインドマップJSON']);
+    const hasPen = Boolean(i['ペンデータJSON']);
+    return `
+      <div class="swipe-wrap" data-idea-id="${esc(id)}">
+        <div class="swipe-bg" style="background:#DC2626;">
+          <span class="swipe-bg-left">🗑️ 削除する</span>
+          <span></span>
         </div>
-        <span class="card-meta">${esc(String(i['登録日時']).slice(5, 16))}</span>
-      </div>
-      <div class="card-body">${esc(i['内容'])}</div>
-      ${i['状態'] === '検討中' ? `<button class="btn btn-primary btn-sm" onclick="openPromoteModal('${i['アイディアID']}', '${esc(i['内容'])}')">🚀 タスクへ変換</button>` : `<span class="card-meta">昇格先: ${esc(i['昇格先タスクID'])}</span>`}
-    </div>`).join('');
+        <div class="idea-swipe-card">
+          <div class="task-main">
+            <div class="task-top">
+              <span class="badge ${i['状態']==='検討中'?'b-status-待ち':'b-status-ok'}">${esc(i['状態'])}</span>
+              <span class="badge b-meeting">${esc(i['発生源'])}</span>
+              ${hasMM ? '<span class="badge b-mm">🧠 マップ</span>' : ''}
+              ${hasPen ? '<span class="badge b-pen">✏️ 手書き</span>' : ''}
+              ${i['画像URL'] ? `<a href="${esc(i['画像URL'])}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px; text-decoration:none;">🖼️</a>` : ''}
+              <span class="task-date-meta">${esc(String(i['登録日時']).slice(5, 16))}</span>
+            </div>
+            <div class="idea-preview-text">${esc(i['内容'])}</div>
+          </div>
+          <div class="pc-quick-actions" onclick="event.stopPropagation()">
+            <button type="button" class="mini-icon-btn del" title="アイディアを削除" onclick="deleteIdeaItem('${esc(id)}')">🗑</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  attachIdeaSwipeHandlers();
+}
+
+function attachIdeaSwipeHandlers() {
+  document.querySelectorAll('#idea-list .swipe-wrap').forEach(wrap => {
+    const card = wrap.querySelector('.idea-swipe-card');
+    const bgLeft = wrap.querySelector('.swipe-bg-left');
+    const ideaId = wrap.dataset.ideaId;
+
+    let startX = 0;
+    let startY = 0;
+    let currentX = 0;
+    let isPointerDown = false;
+    let isHorizontalSwipe = false;
+
+    card.addEventListener('pointerdown', e => {
+      if (e.target.closest('a, button')) return;
+      isPointerDown = true;
+      isHorizontalSwipe = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      currentX = 0;
+      card.classList.add('dragging');
+    });
+
+    card.addEventListener('pointermove', e => {
+      if (!isPointerDown) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (!isHorizontalSwipe) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          isHorizontalSwipe = true;
+          try { card.setPointerCapture(e.pointerId); } catch (err) {}
+        } else if (Math.abs(dy) > 10) {
+          isPointerDown = false;
+          card.classList.remove('dragging');
+          return;
+        }
+      }
+
+      if (isHorizontalSwipe) {
+        // 右方向スライドのみ許可（右スライドで削除）
+        currentX = Math.max(0, Math.min(140, dx));
+        card.style.transform = `translateX(${currentX}px)`;
+        bgLeft.style.opacity = Math.min(1, currentX / 75);
+      }
+    });
+
+    const finishGesture = () => {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      card.classList.remove('dragging');
+
+      if (isHorizontalSwipe) {
+        if (currentX > 75) {
+          card.style.transform = 'translateX(100%)';
+          setTimeout(() => deleteIdeaItem(ideaId), 140);
+          return;
+        }
+      } else if (Math.abs(currentX) < 8) {
+        openEditIdeaModal(ideaId);
+      }
+
+      card.style.transform = 'translateX(0)';
+      bgLeft.style.opacity = 0;
+    };
+
+    card.addEventListener('pointerup', finishGesture);
+    card.addEventListener('pointercancel', finishGesture);
+  });
+}
+
+async function deleteIdeaItem(ideaId) {
+  showToast('アイディアを削除中...');
+  try {
+    await callApi('deleteIdea', { ideaId });
+    await loadDashboard();
+    showToast('🗑️ アイディアを削除しました');
+  } catch (e) {
+    showToast('削除エラー: ' + e.message, 4000);
+  }
+}
+
+function openEditIdeaModal(ideaId) {
+  const idea = state.dashboard.ideas.find(i => String(i['アイディアID']) === String(ideaId));
+  if (!idea) return;
+
+  document.getElementById('edit-idea-id').value = idea['アイディアID'];
+  const contentEl = document.getElementById('edit-idea-content');
+  contentEl.value = idea['内容'] || '';
+
+  const st = idea['状態'] || '検討中';
+  state.editIdeaStatus = st;
+  document.querySelectorAll('#edit-idea-status-group .opt-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.val === st);
+  });
+
+  state.editIdeaMindmapJson = idea['マインドマップJSON'] || '';
+  state.editIdeaPenJson = idea['ペンデータJSON'] || '';
+  state.editIdeaPenUpdated = false;
+  state.editIdeaPenBase64 = '';
+  state.editIdeaImageUrl = idea['画像URL'] || '';
+
+  const imgWrap = document.getElementById('edit-idea-img-wrap');
+  if (state.editIdeaImageUrl) {
+    document.getElementById('edit-idea-img-link').href = state.editIdeaImageUrl;
+    document.getElementById('edit-idea-img-preview').src = state.editIdeaImageUrl;
+    imgWrap.style.display = 'block';
+  } else {
+    imgWrap.style.display = 'none';
+  }
+
+  openModal('modal-edit-idea');
+  setTimeout(() => autoResizeTextarea(contentEl), 30);
+}
+
+function openEditMindmapModal() {
+  openModal('modal-mindmap-editor');
+  setTimeout(() => {
+    if (state.editIdeaMindmapJson) {
+      modalMM.loadFromJson(state.editIdeaMindmapJson);
+    } else {
+      modalMM.loadFromTextFallback(document.getElementById('edit-idea-content').value);
+    }
+  }, 30);
+}
+
+function applyModalMindmap() {
+  state.editIdeaMindmapJson = modalMM.toJsonString();
+  const contentEl = document.getElementById('edit-idea-content');
+  contentEl.value = modalMM.toOutlineText();
+  autoResizeTextarea(contentEl);
+  closeModal('modal-mindmap-editor');
+  showToast('マインドマップの変更を反映しました（「保存する」で確定）');
+}
+
+function openEditPenModal() {
+  openModal('modal-pen-editor');
+  setTimeout(() => {
+    modalPen.loadFromJson(state.editIdeaPenJson);
+  }, 30);
+}
+
+function applyModalPen() {
+  state.editIdeaPenJson = modalPen.hasStrokes() ? modalPen.toJsonString() : '';
+  state.editIdeaPenUpdated = true;
+  state.editIdeaPenBase64 = modalPen.hasStrokes() ? modalPen.toPngBase64() : '';
+
+  if (state.editIdeaPenBase64) {
+    const imgWrap = document.getElementById('edit-idea-img-wrap');
+    document.getElementById('edit-idea-img-preview').src = 'data:image/png;base64,' + state.editIdeaPenBase64;
+    imgWrap.style.display = 'block';
+  }
+  closeModal('modal-pen-editor');
+  showToast('手書きの変更を反映しました（「保存する」で確定）');
+}
+
+async function saveEditedIdea() {
+  const ideaId = document.getElementById('edit-idea-id').value;
+  const content = document.getElementById('edit-idea-content').value.trim();
+  if (!content) {
+    showToast('アイディア内容を入力してください');
+    return;
+  }
+
+  closeModal('modal-edit-idea');
+  showToast('アイディアを保存中...');
+  try {
+    await callApi('updateIdea', {
+      ideaId,
+      status: state.editIdeaStatus,
+      content,
+      mindmapJson: state.editIdeaMindmapJson,
+      penJson: state.editIdeaPenJson,
+      penImageUpdated: state.editIdeaPenUpdated,
+      imageBase64: state.editIdeaPenBase64,
+      imageMimeType: state.editIdeaPenBase64 ? 'image/png' : ''
+    });
+    await loadDashboard();
+    showToast('✅ アイディアを更新しました');
+  } catch (e) {
+    showToast('更新エラー: ' + e.message, 4000);
+  }
+}
+
+function promoteFromEditIdea() {
+  const ideaId = document.getElementById('edit-idea-id').value;
+  const content = document.getElementById('edit-idea-content').value.trim();
+  closeModal('modal-edit-idea');
+  openPromoteModal(ideaId, content);
 }
 
 function openPromoteModal(ideaId, content) {
   state.promoteIdeaId = ideaId;
   document.getElementById('promote-preview').textContent = content;
+  setMultiTargets('promote-target-group', ['自己']);
   openModal('modal-promote');
 }
 
@@ -1884,9 +3045,10 @@ async function submitPromote() {
   closeModal('modal-promote');
   showToast('タスクへ昇格中...');
   try {
+    const targets = getSelectedTargets('promote-target-group');
     await callApi('promoteIdeaToTask', {
       ideaId: state.promoteIdeaId,
-      target: document.getElementById('promote-target').value,
+      target: targets.join(','),
       priority: document.getElementById('promote-priority').value
     });
     await loadDashboard();
@@ -1910,7 +3072,7 @@ async function runEfficiencyAnalysis() {
 }
 
 // ==========================================
-// 予定直接登録（日付入力後にデフォルト「私用カレンダー」を表示）
+// 予定直接登録・統計・ログ
 // ==========================================
 function updateEvVisVisibility() {
   const visWrap = document.getElementById('ev-vis-wrap');
@@ -2025,7 +3187,12 @@ function switchTab(tabName, btn) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('tab-' + tabName).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
+  const targetBtn = btn || document.getElementById('nav-' + tabName);
+  if (targetBtn) targetBtn.classList.add('active');
+  if (tabName === 'input' && state.inputMode === 'マインドマップ' && mainMM) {
+    setTimeout(() => mainMM.render(), 20);
+  }
+  setTimeout(resizeAllAutoGrow, 20);
 }
 
 function setMeetingFilter(meeting) {
