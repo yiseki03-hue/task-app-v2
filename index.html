@@ -352,7 +352,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.19</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.20</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -514,6 +514,7 @@
       <div class="action-stack">
         <button type="button" class="btn btn-primary btn-block" onclick="submitDirectItem()">✅ そのまま登録する（確認なし）</button>
         <button type="button" class="btn btn-outline-accent btn-block" onclick="openAiDeepDiveModal('new', '')">✨ AIで深掘り・思考拡張する（確認待ちへ）</button>
+        <button type="button" class="btn btn-outline btn-block" onclick="cancelDirectInput()">✕ キャンセル（内容を破棄して一覧へ）</button>
       </div>
     </div>
   </section>
@@ -707,10 +708,10 @@
     </div>
 
     <label class="field-label">優先度</label>
-    <select id="edit-task-priority">
-      <option value="TODO">TODO</option>
-      <option value="緊急">緊急</option>
-    </select>
+    <div class="option-grid" id="edit-priority-group">
+      <button type="button" class="opt-btn selected" data-val="TODO" onclick="selectOpt('edit-priority-group', this, 'TODO')">TODO</button>
+      <button type="button" class="opt-btn" data-val="緊急" onclick="selectOpt('edit-priority-group', this, '緊急')">緊急</button>
+    </div>
 
     <label class="field-label">締切日（任意・空白時はカレンダー登録なし）</label>
     <div class="date-clear-row">
@@ -859,6 +860,7 @@ const state = {
   evCalType: '',
   evCalVisibility: 'public',
   editStatus: '未対応',
+  editPriority: 'TODO',
   editOrigDate: '',
   editIdeaStatus: '検討中',
   editIdeaMindmapJson: '',
@@ -1946,7 +1948,9 @@ function openEditTaskModal(taskId) {
   contentEl.value = task['内容'] || '';
 
   setMultiTargets('edit-target-group', getTargetList(task));
-  document.getElementById('edit-task-priority').value = task['優先度'] || 'TODO';
+  const prio = task['優先度'] || 'TODO';
+  state.editPriority = prio;
+  resetOptGroup('edit-priority-group', prio);
   document.getElementById('edit-task-date').value = deadline;
   state.editOrigDate = deadline;
 
@@ -2005,7 +2009,7 @@ async function saveEditedTask() {
   const taskId = document.getElementById('edit-task-id').value;
   const content = document.getElementById('edit-task-content').value.trim();
   const targets = getSelectedTargets('edit-target-group');
-  const priority = document.getElementById('edit-task-priority').value;
+  const priority = state.editPriority || 'TODO';
   const newDate = document.getElementById('edit-task-date').value || '';
   const calType = newDate ? (document.getElementById('edit-task-cal').value || '') : '';
   const calVis = (calType === '公用') ? (document.getElementById('edit-task-vis').value || 'public') : '';
@@ -2082,6 +2086,7 @@ function selectOpt(groupId, btn, val) {
   }
   if (groupId === 'ev-cal-vis') state.evCalVisibility = val;
   if (groupId === 'edit-status-group') state.editStatus = val;
+  if (groupId === 'edit-priority-group') state.editPriority = val;
   if (groupId === 'edit-idea-status-group') state.editIdeaStatus = val;
 }
 
@@ -2188,6 +2193,12 @@ function resetInputForm() {
   document.getElementById('task-attr-wrap').style.display = 'block';
   setInputMode('手動');
   onInputDateChange();
+}
+
+function cancelDirectInput() {
+  resetInputForm();
+  switchTab('tasks', document.getElementById('nav-tasks'));
+  showToast('入力内容を破棄して一覧へ戻りました');
 }
 
 function formatAutoPenTitle() {
@@ -2395,7 +2406,7 @@ async function openAiDeepDiveModal(sourceType, targetId = '') {
     hints = {
       category: 'タスク',
       target: targets.join(','),
-      priority: document.getElementById('edit-task-priority').value || 'TODO',
+      priority: state.editPriority || 'TODO',
       event_date: deadline,
       calendar_type: calType,
       calendar_visibility: calVis
