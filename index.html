@@ -352,7 +352,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.20</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.21</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -380,14 +380,14 @@
   <section id="tab-input" class="tab-panel">
     <div class="card">
       <div class="seg-group">
-        <button class="seg-btn active" id="mode-btn-手動" onclick="setInputMode('手動')">⌨️ テキスト</button>
+        <button class="seg-btn active" id="mode-btn-テキスト" onclick="setInputMode('テキスト')">⌨️ テキスト</button>
         <button class="seg-btn" id="mode-btn-マインドマップ" onclick="setInputMode('マインドマップ')">🧠 マップ</button>
         <button class="seg-btn" id="mode-btn-ペン入力" onclick="setInputMode('ペン入力')">✏️ ペン</button>
         <button class="seg-btn" id="mode-btn-写真" onclick="setInputMode('写真')">📷 写真</button>
       </div>
 
       <!-- テキスト入力モード -->
-      <div id="input-mode-手動">
+      <div id="input-mode-テキスト">
         <label class="field-label">内容・キーワード</label>
         <textarea id="manual-text" class="auto-grow" oninput="autoResizeTextarea(this)" placeholder="例：EG部長 予算案の件を確認する"></textarea>
       </div>
@@ -855,7 +855,7 @@ const state = {
   apiUrl: '',
   apiToken: '',
   meetingFilter: '全て',
-  inputMode: '手動',
+  inputMode: 'テキスト',
   hints: { category: 'タスク', targets: ['自己'], priority: 'TODO', calendar_type: '', calendar_visibility: 'public' },
   evCalType: '',
   evCalVisibility: 'public',
@@ -876,7 +876,7 @@ const state = {
   aiCtx: {
     sourceType: 'new', // 'new' | 'task' | 'idea'
     targetId: '',
-    inputType: '手動',
+    inputType: 'テキスト',
     sourceText: '',
     hints: {},
     imageBase64: '',
@@ -1519,6 +1519,12 @@ function normalizeStatus(st) {
   return st === '対応中' ? '待ち' : (st || '未対応');
 }
 
+function formatInputType(val) {
+  const s = String(val || '').trim();
+  if (!s || s === '手動') return 'テキスト';
+  return s;
+}
+
 function getTargetList(t) {
   const raw = String(t['働きかけ先'] || '').trim();
   if (raw) {
@@ -2045,7 +2051,7 @@ async function saveEditedTask() {
 // ==========================================
 function setInputMode(mode) {
   state.inputMode = mode;
-  ['手動', 'マインドマップ', 'ペン入力', '写真'].forEach(m => {
+  ['テキスト', 'マインドマップ', 'ペン入力', '写真'].forEach(m => {
     const btn = document.getElementById('mode-btn-' + m);
     const panel = document.getElementById('input-mode-' + m);
     if (btn) btn.classList.toggle('active', m === mode);
@@ -2061,7 +2067,7 @@ function setInputMode(mode) {
     if (mode === 'マインドマップ' && mainMM) {
       setTimeout(() => mainMM.render(), 20);
     }
-  } else if (mode === '手動') {
+  } else if (mode === 'テキスト') {
     setTimeout(() => autoResizeTextarea(document.getElementById('manual-text')), 20);
   }
 }
@@ -2191,7 +2197,7 @@ function resetInputForm() {
   resetOptGroup('hint-cal-vis', 'public');
 
   document.getElementById('task-attr-wrap').style.display = 'block';
-  setInputMode('手動');
+  setInputMode('テキスト');
   onInputDateChange();
 }
 
@@ -2211,7 +2217,7 @@ function formatAutoPenTitle() {
 }
 
 function getCurrentInputBundle() {
-  if (state.inputMode === '手動') {
+  if (state.inputMode === 'テキスト') {
     return {
       text: document.getElementById('manual-text').value.trim(),
       mindmapJson: '',
@@ -2345,7 +2351,7 @@ function buildDefaultPromptOutline(sourceText, category) {
 
 async function openAiDeepDiveModal(sourceType, targetId = '') {
   let sourceText = '';
-  let inputType = '手動';
+  let inputType = 'テキスト';
   let hints = {};
   let imageBase64 = '';
   let imageMimeType = '';
@@ -2552,7 +2558,7 @@ function renderDrafts() {
         <div class="card">
           <div class="card-header">
             <div class="badges">
-              <span class="badge b-meeting">${esc(d['入力方式'])}入力</span>
+              <span class="badge b-meeting">${esc(formatInputType(d['入力方式']))}入力</span>
               <span class="badge ${st === 'AI解析エラー' ? 'b-urgent' : 'b-status-待ち'}">${st === 'AI解析エラー' ? '⚠️ AI解析エラー' : '⏳ AI深掘り分析中...'}</span>
             </div>
             <span class="card-meta">${esc(String(d['更新日時']).slice(5, 16))}</span>
@@ -2584,7 +2590,7 @@ function renderDrafts() {
       <div class="card">
         <div class="card-header">
           <div class="badges">
-            <span class="badge b-meeting">${esc(d['入力方式'])}入力</span>
+            <span class="badge b-meeting">${esc(formatInputType(d['入力方式']))}入力</span>
             <span class="badge ${st === '確認待ち' ? 'b-status-待ち' : 'b-urgent'}">${esc(st)}</span>
             ${isUpdateExisting ? '<span class="badge b-mm">既存アイテム更新</span>' : ''}
           </div>
@@ -2825,6 +2831,11 @@ function renderIdeas() {
 
   wrap.innerHTML = list.map(i => {
     const id = i['アイディアID'];
+    const ideaStatus = i['状態'] || '検討中';
+    const statusBadge = (ideaStatus && ideaStatus !== '検討中')
+      ? `<span class="badge b-status-ok">${esc(ideaStatus)}</span>`
+      : '';
+    const sourceLabel = formatInputType(i['発生源']);
     const hasMM = Boolean(i['マインドマップJSON']);
     const hasPen = Boolean(i['ペンデータJSON']);
     return `
@@ -2836,8 +2847,8 @@ function renderIdeas() {
         <div class="idea-swipe-card">
           <div class="task-main">
             <div class="task-top">
-              <span class="badge ${i['状態']==='検討中'?'b-status-待ち':'b-status-ok'}">${esc(i['状態'])}</span>
-              <span class="badge b-meeting">${esc(i['発生源'])}</span>
+              ${statusBadge}
+              <span class="badge b-meeting">${esc(sourceLabel)}</span>
               ${hasMM ? '<span class="badge b-mm">🧠 マップ</span>' : ''}
               ${hasPen ? '<span class="badge b-pen">✏️ 手書き</span>' : ''}
               ${i['画像URL'] ? `<a href="${esc(i['画像URL'])}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px; text-decoration:none;">🖼️</a>` : ''}
