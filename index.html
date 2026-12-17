@@ -352,7 +352,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.21</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.24</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -769,6 +769,10 @@
 
     <div style="margin-top:8px;">
       <button type="button" class="btn btn-outline-accent btn-block" onclick="openAiDeepDiveModal('idea', document.getElementById('edit-idea-id').value)">✨ この内容からAIで深掘り・思考拡張する</button>
+    </div>
+
+    <div style="margin-top:8px;">
+      <button type="button" class="btn btn-outline-success btn-block" id="btn-send-mail" onclick="sendIdeaByGmail()">📧 メールで送る（公用宛て）</button>
     </div>
 
     <div id="edit-idea-img-wrap" style="margin-top:8px; display:none;">
@@ -3046,6 +3050,39 @@ async function saveEditedIdea() {
     showToast('✅ アイディアを更新しました');
   } catch (e) {
     showToast('更新エラー: ' + e.message, 4000);
+  }
+}
+
+async function sendIdeaByGmail() {
+  const ideaId = document.getElementById('edit-idea-id').value;
+  const content = document.getElementById('edit-idea-content').value.trim();
+  if (!content) {
+    showToast('送信するアイディア内容が空です');
+    return;
+  }
+
+  const btn = document.getElementById('btn-send-mail');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '送信中...';
+  }
+  showToast('公用メール宛てに送信中...', 3000);
+
+  try {
+    const res = await callApi('sendIdeaByGmail', {
+      ideaId,
+      content,
+      imageUrl: state.editIdeaImageUrl || ''
+    });
+    const toLabel = res?.to ? `（${res.to}）` : '';
+    showToast(`✅ メールを送信しました${toLabel}`, 3500);
+  } catch (e) {
+    showToast('メール送信エラー: ' + e.message, 4500);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '📧 メールで送る（公用宛て）';
+    }
   }
 }
 
