@@ -271,30 +271,114 @@
     border-color: #60A5FA; box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.45);
   }
 
-  /* ペン入力エディタ */
-  .pen-toolbar {
-    display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px;
+  /* ペン入力プレビュー枠 ＆ 全画面手書きエディタ */
+  .pen-preview-box {
+    position: relative; width: 100%; height: 220px;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    background: #FFFFFF; overflow: hidden; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pen-preview-box.compact {
+    height: 180px;
+  }
+  .pen-preview-box.empty {
+    border-style: dashed; border-color: #94A3B8; background: #F8FAFC;
+  }
+  .pen-preview-box:active {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.16);
+  }
+  .pen-preview-canvas {
+    display: block; width: 100%; height: 100%; pointer-events: none;
+  }
+  .pen-preview-empty-msg {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px;
+    color: var(--muted); font-size: 14px; font-weight: 700;
+    pointer-events: none; text-align: center; padding: 12px;
+  }
+  .pen-preview-empty-sub {
+    font-size: 11px; font-weight: 500; color: #94A3B8;
+  }
+  .pen-preview-chip {
+    position: absolute; right: 8px; bottom: 8px;
+    background: rgba(27, 54, 93, 0.82); color: #fff;
+    font-size: 11px; font-weight: 600; padding: 3px 9px;
+    border-radius: 999px; pointer-events: none;
+  }
+
+  .pen-fs-overlay {
+    position: fixed; inset: 0; z-index: 350;
+    width: 100vw; height: 100vh; height: 100dvh;
+    background: #FFFFFF; display: none; flex-direction: column;
+    overflow: hidden; touch-action: none; overscroll-behavior: none;
+    user-select: none; -webkit-user-select: none;
+  }
+  .pen-fs-overlay.open { display: flex; }
+  .pen-fs-header {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+    background: var(--primary); color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+  }
+  .pen-fs-header-btn {
+    border: none; border-radius: 8px; padding: 7px 12px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .pen-fs-cancel {
+    background: rgba(255, 255, 255, 0.16); color: #fff;
+  }
+  .pen-fs-cancel:active { background: rgba(255, 255, 255, 0.28); }
+  .pen-fs-zoom {
+    background: rgba(255, 255, 255, 0.12); color: #E2E8F0;
+    font-size: 12px; padding: 6px 10px;
+  }
+  .pen-fs-zoom:active { background: rgba(255, 255, 255, 0.26); }
+  .pen-fs-done {
+    background: #10B981; color: #fff;
+  }
+  .pen-fs-done:active { background: #059669; }
+  .pen-fs-stage {
+    flex: 1 1 auto; position: relative; overflow: hidden;
+    background: #FFFFFF; touch-action: none; overscroll-behavior: none;
+  }
+  .pen-fs-canvas {
+    display: block; width: 100%; height: 100%;
+    cursor: crosshair; touch-action: none;
+  }
+  .pen-fs-canvas.pan-mode { cursor: grab; }
+  .pen-fs-canvas.panning { cursor: grabbing; }
+  .pen-fs-empty-hint {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px;
+    pointer-events: none; color: #94A3B8; font-size: 13px; font-weight: 600;
+    text-align: center; padding: 20px;
+  }
+  .pen-fs-empty-hint small { font-size: 11px; font-weight: 500; color: #CBD5E1; }
+  .pen-fs-footer {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding: 8px max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    background: #F8FAFC; border-top: 1px solid var(--border);
   }
   .pen-color-btn {
-    width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff;
+    flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff;
     box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer; padding: 0;
   }
   .pen-color-btn.selected {
     box-shadow: 0 0 0 2.5px var(--accent); transform: scale(1.1);
   }
   .pen-width-btn {
-    padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border);
+    flex: 0 0 auto; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
     background: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
   }
   .pen-width-btn.selected {
     background: var(--primary); color: #fff; border-color: var(--primary);
   }
-  .pen-canvas-wrap {
-    width: 100%; border: 1.5px solid var(--border); border-radius: 10px;
-    background: #FFFFFF; overflow: hidden; touch-action: none;
-  }
-  .pen-canvas {
-    display: block; width: 100%; height: 240px; cursor: crosshair; touch-action: none;
+  .pen-fs-tools-right {
+    margin-left: auto; display: flex; gap: 4px; flex: 0 0 auto;
   }
 
   nav.bottom-nav {
@@ -339,7 +423,7 @@
   #toast {
     position: fixed; bottom: calc(74px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
     background: #1E293B; color: #fff; padding: 10px 16px; border-radius: 24px;
-    font-size: 13px; z-index: 300; display: none; max-width: 90%; text-align: center;
+    font-size: 13px; z-index: 450; display: none; max-width: 90%; text-align: center;
     box-shadow: 0 4px 12px rgba(0,0,0,0.25);
   }
   .empty-state { text-align: center; color: var(--muted); padding: 32px 12px; font-size: 14px; }
@@ -352,7 +436,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.24</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.25</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -410,25 +494,15 @@
         </div>
       </div>
 
-      <!-- ペン入力モード（方式A：ストロークJSON＋画像保存） -->
+      <!-- ペン入力モード（方式A：全体縮小プレビュー ＋ タップで全画面入力） -->
       <div id="input-mode-ペン入力" style="display:none;">
-        <div class="pen-toolbar">
-          <button type="button" class="pen-color-btn selected" style="background:#1E293B;" data-color="#1E293B" onclick="mainPen.setColor('#1E293B', this)" title="黒"></button>
-          <button type="button" class="pen-color-btn" style="background:#2563EB;" data-color="#2563EB" onclick="mainPen.setColor('#2563EB', this)" title="青"></button>
-          <button type="button" class="pen-color-btn" style="background:#DC2626;" data-color="#DC2626" onclick="mainPen.setColor('#DC2626', this)" title="赤"></button>
-          <button type="button" class="pen-color-btn" style="background:#059669;" data-color="#059669" onclick="mainPen.setColor('#059669', this)" title="緑"></button>
-          <span style="width:4px;"></span>
-          <button type="button" class="pen-width-btn selected" data-width="3" onclick="mainPen.setWidth(3, this)">細</button>
-          <button type="button" class="pen-width-btn" data-width="6" onclick="mainPen.setWidth(6, this)">中</button>
-          <button type="button" class="pen-width-btn" data-width="11" onclick="mainPen.setWidth(11, this)">太</button>
-          <span style="margin-left:auto; display:flex; gap:4px;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="mainPen.undo()">↩ 戻す</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="mainPen.redo()">↪ 進む</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="mainPen.clear()">🗑 消去</button>
-          </span>
-        </div>
-        <div class="pen-canvas-wrap">
-          <canvas id="main-pen-canvas" class="pen-canvas" width="640" height="320"></canvas>
+        <div class="pen-preview-box empty" id="main-pen-preview-box" onclick="openFullscreenPen('new')" role="button" tabindex="0" aria-label="全画面で手書き入力を開く">
+          <canvas id="main-pen-preview" class="pen-preview-canvas"></canvas>
+          <div class="pen-preview-empty-msg" id="main-pen-empty-msg">
+            <span>✏️ タップして全画面で手書き入力</span>
+            <span class="pen-preview-empty-sub">1本指で描画・2本指で拡大／縮小／移動</span>
+          </div>
+          <span class="pen-preview-chip" id="main-pen-edit-chip" style="display:none;">⤢ タップで全画面編集</span>
         </div>
         <label class="field-label">タイトル／メモ（任意・空欄時は日時タイトルを自動付与／後から編集可）</label>
         <input type="text" id="pen-memo" placeholder="例：新規事業フロー図メモ">
@@ -764,7 +838,7 @@
     <!-- マインドマップ・ペン入力の再編集ボタン -->
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
       <button type="button" class="btn btn-outline-accent btn-sm" onclick="openEditMindmapModal()">🧠 マインドマップ編集</button>
-      <button type="button" class="btn btn-outline-accent btn-sm" onclick="openEditPenModal()">✏️ ペン入力編集</button>
+      <button type="button" class="btn btn-outline-accent btn-sm" onclick="openFullscreenPen('idea')">✏️ ペン入力編集</button>
     </div>
 
     <div style="margin-top:8px;">
@@ -776,8 +850,12 @@
     </div>
 
     <div id="edit-idea-img-wrap" style="margin-top:8px; display:none;">
-      <img id="edit-idea-img-preview" src="" alt="添付画像" style="max-width:100%; max-height:150px; border-radius:8px; border:1px solid var(--border); display:block; margin-bottom:4px;">
-      <a id="edit-idea-img-link" href="#" target="_blank" style="font-size:12px;">🖼️ 保存画像を別タブで開く</a>
+      <div class="pen-preview-box compact" id="edit-idea-pen-preview-box" style="display:none; margin-bottom:4px;" onclick="openFullscreenPen('idea')" role="button" tabindex="0" aria-label="全画面で手書き編集を開く">
+        <canvas id="edit-idea-pen-canvas" class="pen-preview-canvas"></canvas>
+        <span class="pen-preview-chip">⤢ タップで全画面編集</span>
+      </div>
+      <img id="edit-idea-img-preview" src="" alt="添付画像" style="width:100%; max-height:180px; object-fit:contain; background:#fff; border-radius:8px; border:1px solid var(--border); display:none; margin-bottom:4px;">
+      <a id="edit-idea-img-link" href="#" target="_blank" style="font-size:12px; display:none;">🖼️ 保存画像を別タブで開く</a>
     </div>
 
     <div style="display:flex; gap:8px; margin-top:16px;">
@@ -812,31 +890,33 @@
   </div>
 </div>
 
-<!-- モーダル8：ペン入力再編集モーダル（方式A） -->
-<div class="modal-backdrop" id="modal-pen-editor">
-  <div class="modal">
-    <h3>✏️ 手書きキャンバスの再編集</h3>
-    <div class="pen-toolbar">
-      <button type="button" class="pen-color-btn selected" style="background:#1E293B;" data-color="#1E293B" onclick="modalPen.setColor('#1E293B', this)"></button>
-      <button type="button" class="pen-color-btn" style="background:#2563EB;" data-color="#2563EB" onclick="modalPen.setColor('#2563EB', this)"></button>
-      <button type="button" class="pen-color-btn" style="background:#DC2626;" data-color="#DC2626" onclick="modalPen.setColor('#DC2626', this)"></button>
-      <button type="button" class="pen-color-btn" style="background:#059669;" data-color="#059669" onclick="modalPen.setColor('#059669', this)"></button>
-      <span style="width:4px;"></span>
-      <button type="button" class="pen-width-btn selected" data-width="3" onclick="modalPen.setWidth(3, this)">細</button>
-      <button type="button" class="pen-width-btn" data-width="6" onclick="modalPen.setWidth(6, this)">中</button>
-      <button type="button" class="pen-width-btn" data-width="11" onclick="modalPen.setWidth(11, this)">太</button>
-      <span style="margin-left:auto; display:flex; gap:4px;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="modalPen.undo()">↩ 戻す</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="modalPen.redo()">↪ 進む</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="modalPen.clear()">🗑 消去</button>
-      </span>
+<!-- モーダル8：全画面手書き入力エディタ（2本指拡大・縮小・移動対応） -->
+<div class="pen-fs-overlay" id="modal-pen-fullscreen" aria-hidden="true">
+  <div class="pen-fs-header">
+    <button type="button" class="pen-fs-header-btn pen-fs-cancel" onclick="fullscreenPen.cancel()">✕ キャンセル</button>
+    <button type="button" class="pen-fs-header-btn pen-fs-zoom" id="fs-pen-zoom-btn" onclick="fullscreenPen.fitToView()" title="全体表示に戻す">⊡ 全体 100%</button>
+    <button type="button" class="pen-fs-header-btn pen-fs-done" onclick="fullscreenPen.commit()">✓ 完了</button>
+  </div>
+  <div class="pen-fs-stage" id="fs-pen-stage">
+    <canvas id="fs-pen-canvas" class="pen-fs-canvas"></canvas>
+    <div class="pen-fs-empty-hint" id="fs-pen-empty-hint">
+      <span>1本指：手書き入力 ／ 2本指：拡大・縮小・移動</span>
+      <small>PC：ドラッグ描画 ／ ホイール拡大・縮小 ／ 右・中ドラッグ移動</small>
     </div>
-    <div class="pen-canvas-wrap">
-      <canvas id="modal-pen-canvas" class="pen-canvas" width="640" height="320"></canvas>
-    </div>
-    <div style="display:flex; gap:8px; margin-top:12px;">
-      <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-pen-editor')">キャンセル</button>
-      <button type="button" class="btn btn-primary" style="flex:1;" onclick="applyModalPen()">✓ 描画内容を反映</button>
+  </div>
+  <div class="pen-fs-footer">
+    <button type="button" class="pen-color-btn selected" style="background:#1E293B;" data-color="#1E293B" onclick="fullscreenPen.setColor('#1E293B', this)" title="黒"></button>
+    <button type="button" class="pen-color-btn" style="background:#2563EB;" data-color="#2563EB" onclick="fullscreenPen.setColor('#2563EB', this)" title="青"></button>
+    <button type="button" class="pen-color-btn" style="background:#DC2626;" data-color="#DC2626" onclick="fullscreenPen.setColor('#DC2626', this)" title="赤"></button>
+    <button type="button" class="pen-color-btn" style="background:#059669;" data-color="#059669" onclick="fullscreenPen.setColor('#059669', this)" title="緑"></button>
+    <span style="width:2px;"></span>
+    <button type="button" class="pen-width-btn selected" data-width="3" onclick="fullscreenPen.setWidth(3, this)">細</button>
+    <button type="button" class="pen-width-btn" data-width="6" onclick="fullscreenPen.setWidth(6, this)">中</button>
+    <button type="button" class="pen-width-btn" data-width="11" onclick="fullscreenPen.setWidth(11, this)">太</button>
+    <div class="pen-fs-tools-right">
+      <button type="button" class="btn btn-outline btn-sm" onclick="fullscreenPen.undo()">↩</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="fullscreenPen.redo()">↪</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="fullscreenPen.clear()">🗑</button>
     </div>
   </div>
 </div>
@@ -872,6 +952,7 @@ const state = {
   editIdeaPenUpdated: false,
   editIdeaPenBase64: '',
   editIdeaImageUrl: '',
+  newPenStrokes: [],
   photoBase64: '',
   photoMimeType: '',
   dashboard: { activeTasks: [], pendingDrafts: [], ideas: [], events: [], stats: { totalDone: 0, byTarget: {} } },
@@ -1275,62 +1356,555 @@ class MindMapEditor {
 }
 
 // ==========================================
-// ペン入力エディタクラス（方式A：ストロークJSON保存＋PNG出力）
+// ペン入力ヘルパー ＆ 全画面手書きエディタ（2本指拡大・縮小・移動対応）
 // ==========================================
-class PenCanvasEditor {
-  constructor(canvasId) {
-    this.canvas = document.getElementById(canvasId);
+function clonePenStrokes(strokes) {
+  if (!Array.isArray(strokes)) return [];
+  return strokes.map(s => ({
+    color: s.color || '#1E293B',
+    width: Number(s.width) || 3,
+    points: Array.isArray(s.points) ? s.points.map(p => [Number(p[0]) || 0, Number(p[1]) || 0]) : []
+  })).filter(s => s.points.length > 0);
+}
+
+function parsePenStrokesJson(jsonStr) {
+  if (!jsonStr) return [];
+  try {
+    const parsed = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+    if (parsed && Array.isArray(parsed.strokes)) {
+      return clonePenStrokes(parsed.strokes);
+    }
+  } catch (e) {}
+  return [];
+}
+
+function getPenStrokesBounds(strokes) {
+  if (!Array.isArray(strokes) || strokes.length === 0) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let hasPoint = false;
+  strokes.forEach(s => {
+    const pad = Math.max(1, (Number(s.width) || 3) / 2);
+    (s.points || []).forEach(p => {
+      const x = Number(p[0]);
+      const y = Number(p[1]);
+      if (!isFinite(x) || !isFinite(y)) return;
+      hasPoint = true;
+      if (x - pad < minX) minX = x - pad;
+      if (y - pad < minY) minY = y - pad;
+      if (x + pad > maxX) maxX = x + pad;
+      if (y + pad > maxY) maxY = y + pad;
+    });
+  });
+  if (!hasPoint) return null;
+  return {
+    minX, minY, maxX, maxY,
+    width: Math.max(1, maxX - minX),
+    height: Math.max(1, maxY - minY)
+  };
+}
+
+function drawPenStrokePath(ctx, s) {
+  if (!s.points || s.points.length === 0) return;
+  ctx.save();
+  ctx.strokeStyle = s.color || '#1E293B';
+  ctx.fillStyle = s.color || '#1E293B';
+  ctx.lineWidth = Number(s.width) || 3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (s.points.length === 1) {
+    ctx.beginPath();
+    ctx.arc(s.points[0][0], s.points[0][1], (Number(s.width) || 3) / 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(s.points[0][0], s.points[0][1]);
+    for (let i = 1; i < s.points.length - 1; i++) {
+      const xc = (s.points[i][0] + s.points[i + 1][0]) / 2;
+      const yc = (s.points[i][1] + s.points[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(s.points[i][0], s.points[i][1], xc, yc);
+    }
+    const last = s.points[s.points.length - 1];
+    ctx.lineTo(last[0], last[1]);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function strokesToPenJson(strokes) {
+  const clean = clonePenStrokes(strokes);
+  const bounds = getPenStrokesBounds(clean);
+  if (!bounds) return '';
+  return JSON.stringify({
+    width: Math.max(1, Math.ceil(bounds.width)),
+    height: Math.max(1, Math.ceil(bounds.height)),
+    strokes: clean
+  });
+}
+
+function strokesToPngBase64(strokes) {
+  const clean = clonePenStrokes(strokes);
+  const bounds = getPenStrokesBounds(clean);
+  if (!bounds) return '';
+  const pad = 24;
+  const maxSide = 1280;
+  const rawW = bounds.width + pad * 2;
+  const rawH = bounds.height + pad * 2;
+  const fitScale = Math.min(2.0, Math.max(0.1, maxSide / Math.max(rawW, rawH)));
+  const outW = Math.max(64, Math.round(rawW * fitScale));
+  const outH = Math.max(64, Math.round(rawH * fitScale));
+
+  const tmp = document.createElement('canvas');
+  tmp.width = outW;
+  tmp.height = outH;
+  const ctx = tmp.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, outW, outH);
+
+  const cx = (bounds.minX + bounds.maxX) / 2;
+  const cy = (bounds.minY + bounds.maxY) / 2;
+  ctx.save();
+  ctx.translate(outW / 2 - cx * fitScale, outH / 2 - cy * fitScale);
+  ctx.scale(fitScale, fitScale);
+  clean.forEach(s => drawPenStrokePath(ctx, s));
+  ctx.restore();
+
+  return tmp.toDataURL('image/png').split(',')[1];
+}
+
+function renderPenPreviewCanvas(canvasId, strokes) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width < 1 || rect.height < 1) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, rect.width, rect.height);
+
+  const bounds = getPenStrokesBounds(strokes);
+  if (!bounds) return;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, rect.width, rect.height);
+
+  const pad = 14;
+  const availW = Math.max(20, rect.width - pad * 2);
+  const availH = Math.max(20, rect.height - pad * 2);
+  const fitScale = Math.min(1.2, availW / bounds.width, availH / bounds.height);
+  const cx = (bounds.minX + bounds.maxX) / 2;
+  const cy = (bounds.minY + bounds.maxY) / 2;
+
+  ctx.save();
+  ctx.translate(rect.width / 2 - cx * fitScale, rect.height / 2 - cy * fitScale);
+  ctx.scale(fitScale, fitScale);
+  strokes.forEach(s => drawPenStrokePath(ctx, s));
+  ctx.restore();
+}
+
+function refreshMainPenPreview() {
+  const has = state.newPenStrokes.length > 0;
+  const box = document.getElementById('main-pen-preview-box');
+  const emptyMsg = document.getElementById('main-pen-empty-msg');
+  const chip = document.getElementById('main-pen-edit-chip');
+  if (box) box.classList.toggle('empty', !has);
+  if (emptyMsg) emptyMsg.style.display = has ? 'none' : 'flex';
+  if (chip) chip.style.display = has ? 'inline-block' : 'none';
+  renderPenPreviewCanvas('main-pen-preview', state.newPenStrokes);
+}
+
+function refreshEditIdeaMediaPreview() {
+  const imgWrap = document.getElementById('edit-idea-img-wrap');
+  const penBox = document.getElementById('edit-idea-pen-preview-box');
+  const imgEl = document.getElementById('edit-idea-img-preview');
+  const linkEl = document.getElementById('edit-idea-img-link');
+  if (!imgWrap || !penBox || !imgEl || !linkEl) return;
+
+  const strokes = parsePenStrokesJson(state.editIdeaPenJson);
+  const hasPen = strokes.length > 0;
+  const hasImgUrl = Boolean(state.editIdeaImageUrl);
+
+  if (hasPen) {
+    imgWrap.style.display = 'block';
+    penBox.style.display = 'flex';
+    imgEl.style.display = 'none';
+    if (hasImgUrl) {
+      linkEl.href = state.editIdeaImageUrl;
+      linkEl.style.display = 'inline-block';
+    } else {
+      linkEl.style.display = 'none';
+    }
+    setTimeout(() => renderPenPreviewCanvas('edit-idea-pen-canvas', strokes), 20);
+  } else if (hasImgUrl && !state.editIdeaPenUpdated) {
+    imgWrap.style.display = 'block';
+    penBox.style.display = 'none';
+    imgEl.src = state.editIdeaImageUrl;
+    imgEl.style.display = 'block';
+    linkEl.href = state.editIdeaImageUrl;
+    linkEl.style.display = 'inline-block';
+  } else {
+    penBox.style.display = 'none';
+    imgEl.style.display = 'none';
+    linkEl.style.display = 'none';
+    imgWrap.style.display = 'none';
+  }
+}
+
+class FullscreenPenEditor {
+  constructor() {
+    this.overlay = document.getElementById('modal-pen-fullscreen');
+    this.stage = document.getElementById('fs-pen-stage');
+    this.canvas = document.getElementById('fs-pen-canvas');
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+    this.zoomBtn = document.getElementById('fs-pen-zoom-btn');
+    this.emptyHint = document.getElementById('fs-pen-empty-hint');
+
+    this.MIN_SCALE = 0.2;
+    this.MAX_SCALE = 8.0;
+
+    this.isOpen = false;
+    this.caller = null; // 'new' | 'idea'
     this.strokes = [];
     this.redoStack = [];
     this.currentStroke = null;
     this.color = '#1E293B';
     this.width = 3;
-    this.isDrawing = false;
+
+    this.cssW = 0;
+    this.cssH = 0;
+    this.view = { tx: 0, ty: 0, scale: 1 };
+
+    this.activePointers = new Map();
+    this.mode = 'idle'; // 'idle' | 'draw' | 'gesture' | 'pan'
+    this.gestureLock = false;
+    this.gestureStart = null;
+    this.panStart = null;
+    this.spacePressed = false;
+    this.rafId = null;
+    this.prevBodyOverflow = '';
+
     this.bindEvents();
   }
 
-  bindEvents() {
-    if (!this.canvas) return;
-    const getPos = e => {
-      const rect = this.canvas.getBoundingClientRect();
-      const scaleX = this.canvas.width / rect.width;
-      const scaleY = this.canvas.height / rect.height;
-      return [
-        Math.round((e.clientX - rect.left) * scaleX * 10) / 10,
-        Math.round((e.clientY - rect.top) * scaleY * 10) / 10
-      ];
+  clampScale(s) {
+    return Math.max(this.MIN_SCALE, Math.min(this.MAX_SCALE, s));
+  }
+
+  getLocalPos(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  screenToWorld(sx, sy) {
+    return [
+      Math.round(((sx - this.view.tx) / this.view.scale) * 10) / 10,
+      Math.round(((sy - this.view.ty) / this.view.scale) * 10) / 10
+    ];
+  }
+
+  captureGestureBaseline() {
+    const pts = Array.from(this.activePointers.values());
+    if (pts.length < 2) return;
+    const p1 = pts[0], p2 = pts[1];
+    const midX = (p1.x + p2.x) / 2;
+    const midY = (p1.y + p2.y) / 2;
+    const dist = Math.max(Math.hypot(p2.x - p1.x, p2.y - p1.y), 8);
+    this.gestureStart = {
+      dist,
+      scale: this.view.scale,
+      worldMidX: (midX - this.view.tx) / this.view.scale,
+      worldMidY: (midY - this.view.ty) / this.view.scale
     };
+  }
+
+  bindEvents() {
+    if (!this.canvas || !this.overlay) return;
+
+    // iOS Safari のページ全体ピンチ拡大・バウンスを防止
+    const preventNative = e => {
+      if (this.isOpen) e.preventDefault();
+    };
+    this.canvas.addEventListener('touchstart', preventNative, { passive: false });
+    this.canvas.addEventListener('touchmove', preventNative, { passive: false });
+    this.overlay.addEventListener('gesturestart', preventNative, { passive: false });
+    this.overlay.addEventListener('gesturechange', preventNative, { passive: false });
+    this.overlay.addEventListener('gestureend', preventNative, { passive: false });
+    this.canvas.addEventListener('contextmenu', e => e.preventDefault());
 
     this.canvas.addEventListener('pointerdown', e => {
+      if (!this.isOpen) return;
       e.preventDefault();
-      this.isDrawing = true;
-      this.redoStack = [];
-      const pt = getPos(e);
-      this.currentStroke = { color: this.color, width: this.width, points: [pt] };
+      const pos = this.getLocalPos(e);
+      this.activePointers.set(e.pointerId, pos);
       try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
-      this.redraw();
+
+      // PC: 中ボタン／右ボタン／Space押下ドラッグで移動
+      if (e.pointerType === 'mouse' && (e.button === 1 || e.button === 2 || this.spacePressed)) {
+        this.currentStroke = null;
+        this.mode = 'pan';
+        this.panStart = { x: pos.x, y: pos.y, tx: this.view.tx, ty: this.view.ty };
+        this.canvas.classList.add('panning');
+        return;
+      }
+
+      if (this.activePointers.size >= 2) {
+        // 2本目の指が触れた瞬間に描画途中のストロークを破棄して拡大縮小・移動モードへ切替
+        this.currentStroke = null;
+        this.mode = 'gesture';
+        this.gestureLock = true;
+        this.captureGestureBaseline();
+        this.scheduleRender();
+        return;
+      }
+
+      if (this.activePointers.size === 1 && !this.gestureLock) {
+        const wpt = this.screenToWorld(pos.x, pos.y);
+        const worldWidth = Math.max(0.4, Math.min(40, Math.round((this.width / this.view.scale) * 100) / 100));
+        this.mode = 'draw';
+        this.currentStroke = { color: this.color, width: worldWidth, points: [wpt] };
+        this.scheduleRender();
+      }
     });
 
     this.canvas.addEventListener('pointermove', e => {
-      if (!this.isDrawing || !this.currentStroke) return;
+      if (!this.isOpen || !this.activePointers.has(e.pointerId)) return;
       e.preventDefault();
-      this.currentStroke.points.push(getPos(e));
-      this.redraw();
+      const pos = this.getLocalPos(e);
+      this.activePointers.set(e.pointerId, pos);
+
+      if (this.mode === 'gesture' && this.activePointers.size >= 2 && this.gestureStart) {
+        const pts = Array.from(this.activePointers.values());
+        const p1 = pts[0], p2 = pts[1];
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        const dist = Math.max(Math.hypot(p2.x - p1.x, p2.y - p1.y), 8);
+
+        const nextScale = this.clampScale(this.gestureStart.scale * (dist / this.gestureStart.dist));
+        this.view.scale = nextScale;
+        this.view.tx = midX - this.gestureStart.worldMidX * nextScale;
+        this.view.ty = midY - this.gestureStart.worldMidY * nextScale;
+        this.scheduleRender();
+      } else if (this.mode === 'pan' && this.panStart) {
+        this.view.tx = this.panStart.tx + (pos.x - this.panStart.x);
+        this.view.ty = this.panStart.ty + (pos.y - this.panStart.y);
+        this.scheduleRender();
+      } else if (this.mode === 'draw' && !this.gestureLock && this.currentStroke) {
+        const wpt = this.screenToWorld(pos.x, pos.y);
+        const pts = this.currentStroke.points;
+        const prev = pts[pts.length - 1];
+        if (!prev || Math.hypot(wpt[0] - prev[0], wpt[1] - prev[1]) >= 0.4) {
+          pts.push(wpt);
+          this.scheduleRender();
+        }
+      }
     });
 
-    const endStroke = () => {
-      if (!this.isDrawing) return;
-      this.isDrawing = false;
-      if (this.currentStroke && this.currentStroke.points.length > 0) {
-        this.strokes.push(this.currentStroke);
+    const handlePointerEnd = (e, isCancel) => {
+      if (!this.activePointers.has(e.pointerId)) return;
+      this.activePointers.delete(e.pointerId);
+      try { this.canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+
+      if (this.mode === 'draw') {
+        if (!isCancel && !this.gestureLock && this.currentStroke && this.currentStroke.points.length > 0) {
+          this.strokes.push(this.currentStroke);
+          this.redoStack = [];
+        }
+        this.currentStroke = null;
+        this.mode = 'idle';
+      } else if (this.mode === 'gesture') {
+        if (this.activePointers.size >= 2) {
+          this.captureGestureBaseline();
+        } else {
+          // 残りの1本が離れるまで誤描画を防ぐ
+          this.gestureStart = null;
+        }
+      } else if (this.mode === 'pan') {
+        this.panStart = null;
+        this.mode = 'idle';
+        this.canvas.classList.remove('panning');
       }
-      this.currentStroke = null;
-      this.redraw();
+
+      if (this.activePointers.size === 0) {
+        this.gestureLock = false;
+        this.gestureStart = null;
+        this.currentStroke = null;
+        this.mode = 'idle';
+        this.canvas.classList.remove('panning');
+      }
+      this.scheduleRender();
     };
 
-    this.canvas.addEventListener('pointerup', endStroke);
-    this.canvas.addEventListener('pointercancel', endStroke);
+    this.canvas.addEventListener('pointerup', e => handlePointerEnd(e, false));
+    this.canvas.addEventListener('pointercancel', e => handlePointerEnd(e, true));
+
+    // PC: ホイールズーム（カーソル位置基準）
+    this.canvas.addEventListener('wheel', e => {
+      if (!this.isOpen) return;
+      e.preventDefault();
+      const pos = this.getLocalPos(e);
+      const factor = Math.exp(-e.deltaY * 0.0018);
+      const nextScale = this.clampScale(this.view.scale * factor);
+      const worldX = (pos.x - this.view.tx) / this.view.scale;
+      const worldY = (pos.y - this.view.ty) / this.view.scale;
+      this.view.scale = nextScale;
+      this.view.tx = pos.x - worldX * nextScale;
+      this.view.ty = pos.y - worldY * nextScale;
+      this.scheduleRender();
+    }, { passive: false });
+
+    // PC: Space押下でパンモード
+    window.addEventListener('keydown', e => {
+      if (!this.isOpen) return;
+      if (e.code === 'Space') {
+        this.spacePressed = true;
+        this.canvas.classList.add('pan-mode');
+      }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space') {
+        this.spacePressed = false;
+        if (this.canvas) this.canvas.classList.remove('pan-mode');
+      }
+    });
+
+    // 端末回転・ウィンドウリサイズ追従
+    const onViewportResize = () => {
+      if (this.isOpen) {
+        this.resizeCanvas(true);
+      } else {
+        if (state.inputMode === 'ペン入力') refreshMainPenPreview();
+        if (document.getElementById('modal-edit-idea')?.classList.contains('open')) {
+          refreshEditIdeaMediaPreview();
+        }
+      }
+    };
+    window.addEventListener('resize', onViewportResize);
+    window.addEventListener('orientationchange', () => setTimeout(onViewportResize, 120));
+
+    window.addEventListener('blur', () => {
+      this.activePointers.clear();
+      this.currentStroke = null;
+      this.gestureLock = false;
+      this.spacePressed = false;
+      this.mode = 'idle';
+      this.scheduleRender();
+    });
+  }
+
+  resizeCanvas(keepCenter = false) {
+    if (!this.stage || !this.canvas || !this.ctx) return;
+    const prevW = this.cssW;
+    const prevH = this.cssH;
+    const rect = this.stage.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+
+    let centerWX = 0, centerWY = 0;
+    if (keepCenter && prevW > 0 && prevH > 0) {
+      centerWX = (prevW / 2 - this.view.tx) / this.view.scale;
+      centerWY = (prevH / 2 - this.view.ty) / this.view.scale;
+    }
+
+    this.cssW = rect.width;
+    this.cssH = rect.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(this.cssW * dpr);
+    this.canvas.height = Math.round(this.cssH * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (keepCenter && prevW > 0 && prevH > 0) {
+      this.view.tx = this.cssW / 2 - centerWX * this.view.scale;
+      this.view.ty = this.cssH / 2 - centerWY * this.view.scale;
+    }
+    this.scheduleRender();
+  }
+
+  open(caller, initialStrokes) {
+    this.caller = caller;
+    this.strokes = clonePenStrokes(initialStrokes);
+    this.redoStack = [];
+    this.currentStroke = null;
+    this.activePointers.clear();
+    this.gestureLock = false;
+    this.gestureStart = null;
+    this.panStart = null;
+    this.mode = 'idle';
+    this.isOpen = true;
+
+    this.prevBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    this.overlay.classList.add('open');
+    this.overlay.setAttribute('aria-hidden', 'false');
+
+    requestAnimationFrame(() => {
+      this.resizeCanvas(false);
+      this.fitToView();
+    });
+  }
+
+  close_() {
+    this.isOpen = false;
+    this.activePointers.clear();
+    this.currentStroke = null;
+    this.gestureLock = false;
+    this.mode = 'idle';
+    this.spacePressed = false;
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.overlay.classList.remove('open');
+    this.overlay.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = this.prevBodyOverflow || '';
+  }
+
+  cancel() {
+    this.close_();
+    showToast('手書きの変更を破棄しました');
+  }
+
+  commit() {
+    const committed = clonePenStrokes(this.strokes);
+    const caller = this.caller;
+    this.close_();
+
+    if (caller === 'new') {
+      state.newPenStrokes = committed;
+      setTimeout(refreshMainPenPreview, 20);
+      showToast(committed.length > 0 ? '手書き内容を反映しました' : '手書き内容をクリアしました');
+    } else if (caller === 'idea') {
+      state.editIdeaPenJson = committed.length > 0 ? strokesToPenJson(committed) : '';
+      state.editIdeaPenUpdated = true;
+      state.editIdeaPenBase64 = committed.length > 0 ? strokesToPngBase64(committed) : '';
+      setTimeout(refreshEditIdeaMediaPreview, 20);
+      showToast('手書き内容を反映しました（「保存する」で確定）');
+    }
+  }
+
+  fitToView() {
+    if (this.cssW < 1 || this.cssH < 1) return;
+    const bounds = getPenStrokesBounds(this.strokes);
+    if (!bounds) {
+      this.view = { tx: 0, ty: 0, scale: 1 };
+      this.scheduleRender();
+      return;
+    }
+    const pad = Math.min(36, Math.min(this.cssW, this.cssH) * 0.08);
+    const availW = Math.max(40, this.cssW - pad * 2);
+    const availH = Math.max(40, this.cssH - pad * 2);
+    const rawScale = Math.min(availW / bounds.width, availH / bounds.height);
+    const scale = this.clampScale(Math.min(rawScale, 2.0));
+    const cx = (bounds.minX + bounds.maxX) / 2;
+    const cy = (bounds.minY + bounds.maxY) / 2;
+    this.view = {
+      scale,
+      tx: this.cssW / 2 - cx * scale,
+      ty: this.cssH / 2 - cy * scale
+    };
+    this.scheduleRender();
   }
 
   setColor(c, btn) {
@@ -1352,110 +1926,101 @@ class PenCanvasEditor {
   undo() {
     if (this.strokes.length === 0) return;
     this.redoStack.push(this.strokes.pop());
-    this.redraw();
+    this.scheduleRender();
   }
 
   redo() {
     if (this.redoStack.length === 0) return;
     this.strokes.push(this.redoStack.pop());
-    this.redraw();
+    this.scheduleRender();
   }
 
   clear() {
+    if (this.strokes.length === 0 && !this.currentStroke) return;
     this.strokes = [];
     this.redoStack = [];
     this.currentStroke = null;
-    this.redraw();
+    this.scheduleRender();
   }
 
-  hasStrokes() {
-    return this.strokes.length > 0;
-  }
-
-  loadFromJson(jsonStr) {
-    this.strokes = [];
-    this.redoStack = [];
-    this.currentStroke = null;
-    try {
-      const parsed = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
-      if (parsed && Array.isArray(parsed.strokes)) {
-        this.strokes = parsed.strokes.map(s => ({
-          color: s.color || '#1E293B',
-          width: Number(s.width) || 3,
-          points: Array.isArray(s.points) ? s.points.map(p => [...p]) : []
-        }));
-      }
-    } catch (e) {}
-    this.redraw();
-  }
-
-  toJsonString() {
-    return JSON.stringify({
-      width: this.canvas ? this.canvas.width : 640,
-      height: this.canvas ? this.canvas.height : 320,
-      strokes: this.strokes
+  scheduleRender() {
+    if (this.rafId) return;
+    this.rafId = requestAnimationFrame(() => {
+      this.rafId = null;
+      this.render();
     });
   }
 
-  toPngBase64() {
-    if (!this.canvas) return '';
-    // 白背景合成したPNGを出力
-    const tmp = document.createElement('canvas');
-    tmp.width = this.canvas.width;
-    tmp.height = this.canvas.height;
-    const tctx = tmp.getContext('2d');
-    tctx.fillStyle = '#FFFFFF';
-    tctx.fillRect(0, 0, tmp.width, tmp.height);
-    tctx.drawImage(this.canvas, 0, 0);
-    return tmp.toDataURL('image/png').split(',')[1];
+  drawDotGrid(ctx) {
+    let step = 32;
+    while (step * this.view.scale < 18) step *= 2;
+    while (step * this.view.scale > 64) step /= 2;
+
+    const minWX = -this.view.tx / this.view.scale;
+    const minWY = -this.view.ty / this.view.scale;
+    const maxWX = (this.cssW - this.view.tx) / this.view.scale;
+    const maxWY = (this.cssH - this.view.ty) / this.view.scale;
+
+    const startX = Math.floor(minWX / step) * step;
+    const startY = Math.floor(minWY / step) * step;
+    const cols = Math.ceil((maxWX - startX) / step);
+    const rows = Math.ceil((maxWY - startY) / step);
+    if (cols * rows > 2500) return;
+
+    ctx.fillStyle = '#CBD5E1';
+    for (let x = startX; x <= maxWX; x += step) {
+      const sx = x * this.view.scale + this.view.tx;
+      for (let y = startY; y <= maxWY; y += step) {
+        const sy = y * this.view.scale + this.view.ty;
+        ctx.fillRect(sx - 1, sy - 1, 2, 2);
+      }
+    }
   }
 
-  redraw() {
-    if (!this.ctx || !this.canvas) return;
+  render() {
+    if (!this.ctx || this.cssW < 1 || this.cssH < 1) return;
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, this.cssW, this.cssH);
+
+    this.drawDotGrid(ctx);
+
+    ctx.save();
+    ctx.translate(this.view.tx, this.view.ty);
+    ctx.scale(this.view.scale, this.view.scale);
     const all = this.currentStroke ? [...this.strokes, this.currentStroke] : this.strokes;
-    all.forEach(s => {
-      if (!s.points || s.points.length === 0) return;
-      ctx.save();
-      ctx.strokeStyle = s.color;
-      ctx.fillStyle = s.color;
-      ctx.lineWidth = s.width;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+    all.forEach(s => drawPenStrokePath(ctx, s));
+    ctx.restore();
 
-      if (s.points.length === 1) {
-        ctx.beginPath();
-        ctx.arc(s.points[0][0], s.points[0][1], s.width / 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(s.points[0][0], s.points[0][1]);
-        for (let i = 1; i < s.points.length - 1; i++) {
-          const xc = (s.points[i][0] + s.points[i + 1][0]) / 2;
-          const yc = (s.points[i][1] + s.points[i + 1][1]) / 2;
-          ctx.quadraticCurveTo(s.points[i][0], s.points[i][1], xc, yc);
-        }
-        const last = s.points[s.points.length - 1];
-        ctx.lineTo(last[0], last[1]);
-        ctx.stroke();
-      }
-      ctx.restore();
-    });
+    if (this.zoomBtn) {
+      this.zoomBtn.textContent = `⊡ 全体 ${Math.round(this.view.scale * 100)}%`;
+    }
+    if (this.emptyHint) {
+      this.emptyHint.style.display = (all.length === 0) ? 'flex' : 'none';
+    }
   }
 }
 
 let mainMM = null;
 let modalMM = null;
-let mainPen = null;
-let modalPen = null;
+let fullscreenPen = null;
+
+function openFullscreenPen(caller) {
+  if (!fullscreenPen) return;
+  if (caller === 'new') {
+    fullscreenPen.open('new', state.newPenStrokes);
+  } else if (caller === 'idea') {
+    fullscreenPen.open('idea', parsePenStrokesJson(state.editIdeaPenJson));
+  }
+}
 
 window.addEventListener('DOMContentLoaded', async () => {
   mainMM = new MindMapEditor('main-mm-stage', 'main-mm-svg', 'main-mm-node-input');
   modalMM = new MindMapEditor('modal-mm-stage', 'modal-mm-svg', 'modal-mm-node-input');
-  mainPen = new PenCanvasEditor('main-pen-canvas');
-  modalPen = new PenCanvasEditor('modal-pen-canvas');
+  fullscreenPen = new FullscreenPenEditor();
 
   const ok = await restoreConfig();
   if (!ok) {
@@ -2070,6 +2635,8 @@ function setInputMode(mode) {
     onInputDateChange();
     if (mode === 'マインドマップ' && mainMM) {
       setTimeout(() => mainMM.render(), 20);
+    } else if (mode === 'ペン入力') {
+      setTimeout(refreshMainPenPreview, 20);
     }
   } else if (mode === 'テキスト') {
     setTimeout(() => autoResizeTextarea(document.getElementById('manual-text')), 20);
@@ -2190,7 +2757,8 @@ function resetInputForm() {
   document.getElementById('pen-memo').value = '';
   clearPhotoSelection();
   if (mainMM) mainMM.reset();
-  if (mainPen) mainPen.clear();
+  state.newPenStrokes = [];
+  refreshMainPenPreview();
 
   state.hints = { category: 'タスク', targets: ['自己'], priority: 'TODO', calendar_type: '', calendar_visibility: 'public' };
 
@@ -2241,12 +2809,12 @@ function getCurrentInputBundle() {
   }
   if (state.inputMode === 'ペン入力') {
     const memo = document.getElementById('pen-memo').value.trim();
-    const hasStrokes = mainPen && mainPen.hasStrokes();
+    const hasStrokes = state.newPenStrokes.length > 0;
     return {
       text: memo || (hasStrokes ? formatAutoPenTitle() : ''),
       mindmapJson: '',
-      penJson: hasStrokes ? mainPen.toJsonString() : '',
-      imageBase64: hasStrokes ? mainPen.toPngBase64() : '',
+      penJson: hasStrokes ? strokesToPenJson(state.newPenStrokes) : '',
+      imageBase64: hasStrokes ? strokesToPngBase64(state.newPenStrokes) : '',
       imageMimeType: hasStrokes ? 'image/png' : ''
     };
   }
@@ -2290,7 +2858,7 @@ async function submitDirectItem() {
   const startRaw = (state.hints.category === '予定' && evDate) ? (document.getElementById('manual-start').value || '') : '';
   const endRaw = (state.hints.category === '予定' && evDate) ? (document.getElementById('manual-end').value || '') : '';
 
-  if (state.inputMode === 'ペン入力' && (!mainPen || !mainPen.hasStrokes())) {
+  if (state.inputMode === 'ペン入力' && state.newPenStrokes.length === 0) {
     showToast('手書きキャンバスに描画してください');
     return;
   }
@@ -2368,7 +2936,7 @@ async function openAiDeepDiveModal(sourceType, targetId = '') {
       showToast('写真を選択または撮影してください');
       return;
     }
-    if (state.inputMode === 'ペン入力' && (!mainPen || !mainPen.hasStrokes())) {
+    if (state.inputMode === 'ペン入力' && state.newPenStrokes.length === 0) {
       showToast('手書きキャンバスに描画してください');
       return;
     }
@@ -2971,17 +3539,11 @@ function openEditIdeaModal(ideaId) {
   state.editIdeaPenBase64 = '';
   state.editIdeaImageUrl = idea['画像URL'] || '';
 
-  const imgWrap = document.getElementById('edit-idea-img-wrap');
-  if (state.editIdeaImageUrl) {
-    document.getElementById('edit-idea-img-link').href = state.editIdeaImageUrl;
-    document.getElementById('edit-idea-img-preview').src = state.editIdeaImageUrl;
-    imgWrap.style.display = 'block';
-  } else {
-    imgWrap.style.display = 'none';
-  }
-
   openModal('modal-edit-idea');
-  setTimeout(() => autoResizeTextarea(contentEl), 30);
+  setTimeout(() => {
+    autoResizeTextarea(contentEl);
+    refreshEditIdeaMediaPreview();
+  }, 30);
 }
 
 function openEditMindmapModal() {
@@ -3002,27 +3564,6 @@ function applyModalMindmap() {
   autoResizeTextarea(contentEl);
   closeModal('modal-mindmap-editor');
   showToast('マインドマップの変更を反映しました（「保存する」で確定）');
-}
-
-function openEditPenModal() {
-  openModal('modal-pen-editor');
-  setTimeout(() => {
-    modalPen.loadFromJson(state.editIdeaPenJson);
-  }, 30);
-}
-
-function applyModalPen() {
-  state.editIdeaPenJson = modalPen.hasStrokes() ? modalPen.toJsonString() : '';
-  state.editIdeaPenUpdated = true;
-  state.editIdeaPenBase64 = modalPen.hasStrokes() ? modalPen.toPngBase64() : '';
-
-  if (state.editIdeaPenBase64) {
-    const imgWrap = document.getElementById('edit-idea-img-wrap');
-    document.getElementById('edit-idea-img-preview').src = 'data:image/png;base64,' + state.editIdeaPenBase64;
-    imgWrap.style.display = 'block';
-  }
-  closeModal('modal-pen-editor');
-  showToast('手書きの変更を反映しました（「保存する」で確定）');
 }
 
 async function saveEditedIdea() {
@@ -3250,6 +3791,8 @@ function switchTab(tabName, btn) {
   if (targetBtn) targetBtn.classList.add('active');
   if (tabName === 'input' && state.inputMode === 'マインドマップ' && mainMM) {
     setTimeout(() => mainMM.render(), 20);
+  } else if (tabName === 'input' && state.inputMode === 'ペン入力') {
+    setTimeout(refreshMainPenPreview, 20);
   }
   setTimeout(resizeAllAutoGrow, 20);
 }
