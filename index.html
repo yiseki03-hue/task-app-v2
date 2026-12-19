@@ -3015,16 +3015,14 @@ function buildDefaultPromptOutline(sourceText, category, inputType, hasImage = f
       '【整え方】',
       '1. 後からすぐ思い出せる主要キーワードを先頭に置く',
       '2. キーワードの行間だけを補って自然な業務文にする（創作・長文化しない）'
-    ].join('
-');
+    ].join('\n');
   }
   if (category === 'タスク' && isImg) {
     return [
       '【抽出対象】画像内の指示内容・やるべき作業・次に伝えるべき指示',
       '【追記メモ】（誰に伝えるか・優先度の背景などがあれば記入）',
       '【締切扱い】画像に明確な期限がある場合のみ締切日へ反映'
-    ].join('
-');
+    ].join('\n');
   }
   if (category === '予定' && !isImg) {
     return [
@@ -3032,24 +3030,21 @@ function buildDefaultPromptOutline(sourceText, category, inputType, hasImage = f
       '【補足・検索したい観点】',
       '・場所や施設の詳細、関連情報',
       '・移動の交通手段（出発地があればここに記入：例 新宿駅発）'
-    ].join('
-');
+    ].join('\n');
   }
   if (category === 'アイディア' && isImg) {
     return [
       '【目的】写真内容を記録したうえで関連検索を行い、連想を広げる',
       '【検索したい観点・方向性】（例：最新事例、競合サービス、現場への応用など）',
       '【追加情報があれば記入】'
-    ].join('
-');
+    ].join('\n');
   }
   return [
     '【目的】元のアイディアを整理し、関連情報の検索と連想で思考を広げる',
     '【検討・検索したい方向性】',
     '1. 背景・類似事例・参考知識を調べる',
     '2. 組織運営や実務に応用できる連想案を3〜5点提案する'
-  ].join('
-');
+  ].join('\n');
 }
 
 async function openAiDeepDiveModal(sourceType, targetId = '') {
