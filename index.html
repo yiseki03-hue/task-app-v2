@@ -210,6 +210,13 @@
     overflow-y: auto;
     resize: none;
   }
+  textarea.auto-grow-sm {
+    min-height: 68px;
+    max-height: 240px;
+    line-height: 1.5;
+    overflow-y: auto;
+    resize: none;
+  }
 
   .date-clear-row { display: flex; gap: 6px; align-items: center; }
   .date-clear-row input[type="date"] { flex: 1; }
@@ -436,7 +443,7 @@
 <body>
 
 <header>
-  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.25</h1>
+  <h1 onclick="forceReloadApp()" style="cursor:pointer;" title="タップで画面強制更新">📋 タスク・課題管理 v2.26</h1>
   <div class="header-actions">
     <button class="icon-btn" onclick="loadDashboard()">🔄 同期</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
@@ -570,9 +577,9 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="clearInputTimes()">✕ クリア</button>
           </div>
         </div>
-        <label class="field-label">カレンダー登録（デフォルト：登録しない）</label>
+        <label class="field-label" id="label-hint-cal-type">カレンダー登録（デフォルト：登録しない）</label>
         <div class="option-grid" id="hint-cal-type">
-          <button type="button" class="opt-btn selected" data-val="" onclick="selectOpt('hint-cal-type', this, '')">登録しない</button>
+          <button type="button" class="opt-btn selected" id="btn-cal-none" data-val="" onclick="selectOpt('hint-cal-type', this, '')">登録しない</button>
           <button type="button" class="opt-btn" data-val="私用" onclick="selectOpt('hint-cal-type', this, '私用')">私用カレンダー</button>
           <button type="button" class="opt-btn" data-val="公用" onclick="selectOpt('hint-cal-type', this, '公用')">公用（会社カレンダー）</button>
         </div>
@@ -587,7 +594,7 @@
 
       <div class="action-stack">
         <button type="button" class="btn btn-primary btn-block" onclick="submitDirectItem()">✅ そのまま登録する（確認なし）</button>
-        <button type="button" class="btn btn-outline-accent btn-block" onclick="openAiDeepDiveModal('new', '')">✨ AIで深掘り・思考拡張する（確認待ちへ）</button>
+        <button type="button" class="btn btn-outline-accent btn-block" id="btn-ai-submit" onclick="openAiDeepDiveModal('new', '')">✨ AIで文章を整える（確認待ちへ）</button>
         <button type="button" class="btn btn-outline btn-block" onclick="cancelDirectInput()">✕ キャンセル（内容を破棄して一覧へ）</button>
       </div>
     </div>
@@ -676,21 +683,21 @@
   <button class="nav-item" id="nav-events" onclick="switchTab('events', this)"><span class="nav-icon">📅</span><span>予定・分析</span></button>
 </nav>
 
-<!-- モーダル1：AI深掘りプロンプト骨子編集 ＆ GO実行モーダル -->
+<!-- モーダル1：AIプロンプト骨子編集 ＆ GO実行モーダル（種別×入力方式で動的切替） -->
 <div class="modal-backdrop" id="modal-ai-prompt">
   <div class="modal">
-    <h3>🧠 AI深掘り・思考拡張の方向性設定</h3>
-    <div class="guide-note">
-      優秀な組織マネージャー・経営コンサルタントの視点で思考を広げます。提案された<strong>プロンプト骨子・方向性</strong>を自由に編集し、「🚀 GO」を押すと確認待ちへ移動して深掘り分析を実行します。
+    <h3 id="ai-prompt-title">✨ AI処理の方向性設定</h3>
+    <div class="guide-note" id="ai-prompt-guide">
+      提案された<strong>プロンプト骨子・方向性</strong>を必要に応じて編集し、「🚀 GO」を押すと確認待ちへ移動して解析を実行します。
     </div>
     <div id="ai-prompt-img-warn" class="warn-banner" style="display:none;">
-      撮影した画像をGemini APIへ送信します。<strong>社外秘・個人情報・機密情報</strong>が映り込んでいないか確認してください。
+      添付画像をGemini APIへ送信します。<strong>社外秘・個人情報・機密情報</strong>が映り込んでいないか確認してください。
     </div>
-    <label class="field-label">元の入力内容（要約対象）</label>
+    <label class="field-label" id="ai-prompt-source-label">元の入力内容</label>
     <div class="preview-box" id="ai-prompt-source-preview" style="max-height:90px;"></div>
 
-    <label class="field-label">深掘りプロンプト骨子・思考拡張の方向性（編集可能）</label>
-    <textarea id="ai-prompt-outline" class="auto-grow" oninput="autoResizeTextarea(this)" placeholder="プロンプト骨子を生成中..."></textarea>
+    <label class="field-label" id="ai-prompt-outline-label">プロンプト骨子・方向性／追加情報（編集可能）</label>
+    <textarea id="ai-prompt-outline" class="auto-grow" oninput="autoResizeTextarea(this); this.dataset.edited='1';" placeholder="プロンプト骨子を生成中..."></textarea>
 
     <div style="display:flex; gap:8px; margin-top:14px;">
       <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-ai-prompt')">キャンセル</button>
@@ -947,6 +954,7 @@ const state = {
   editPriority: 'TODO',
   editOrigDate: '',
   editIdeaStatus: '検討中',
+  editIdeaSource: 'テキスト',
   editIdeaMindmapJson: '',
   editIdeaPenJson: '',
   editIdeaPenUpdated: false,
@@ -958,6 +966,7 @@ const state = {
   dashboard: { activeTasks: [], pendingDrafts: [], ideas: [], events: [], stats: { totalDone: 0, byTarget: {} } },
   supplementCtx: { draftId: '', fieldName: '' },
   promoteIdeaId: '',
+  aiPromptReqSeq: 0,
   aiCtx: {
     sourceType: 'new', // 'new' | 'task' | 'idea'
     targetId: '',
@@ -966,8 +975,10 @@ const state = {
     hints: {},
     imageBase64: '',
     imageMimeType: '',
+    imageUrl: '',
     mindmapJson: '',
-    penJson: ''
+    penJson: '',
+    autoRegister: false
   }
 };
 
@@ -1097,14 +1108,15 @@ async function restoreConfig() {
 function autoResizeTextarea(el) {
   if (!el) return;
   el.style.height = 'auto';
-  const minH = 106; // 4行相当
-  const maxH = 196; // 8行相当
+  const isSm = el.classList.contains('auto-grow-sm');
+  const minH = isSm ? 68 : 106;
+  const maxH = isSm ? 240 : 196;
   const nextH = Math.min(maxH, Math.max(minH, el.scrollHeight));
   el.style.height = nextH + 'px';
 }
 
 function resizeAllAutoGrow() {
-  document.querySelectorAll('textarea.auto-grow').forEach(el => autoResizeTextarea(el));
+  document.querySelectorAll('textarea.auto-grow, textarea.auto-grow-sm').forEach(el => autoResizeTextarea(el));
 }
 
 // ==========================================
@@ -2021,6 +2033,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   mainMM = new MindMapEditor('main-mm-stage', 'main-mm-svg', 'main-mm-node-input');
   modalMM = new MindMapEditor('modal-mm-stage', 'modal-mm-svg', 'modal-mm-node-input');
   fullscreenPen = new FullscreenPenEditor();
+  updateAiSubmitButtonLabel();
 
   const ok = await restoreConfig();
   if (!ok) {
@@ -2632,7 +2645,6 @@ function setInputMode(mode) {
     state.hints.category = 'アイディア';
     resetOptGroup('hint-category', 'アイディア');
     document.getElementById('task-attr-wrap').style.display = 'none';
-    onInputDateChange();
     if (mode === 'マインドマップ' && mainMM) {
       setTimeout(() => mainMM.render(), 20);
     } else if (mode === 'ペン入力') {
@@ -2641,6 +2653,7 @@ function setInputMode(mode) {
   } else if (mode === 'テキスト') {
     setTimeout(() => autoResizeTextarea(document.getElementById('manual-text')), 20);
   }
+  onInputDateChange();
 }
 
 function selectOpt(groupId, btn, val) {
@@ -2699,29 +2712,67 @@ function validateTimeRange(startTime, endTime) {
   return { valid: true, isAllDay: false, startTime, endTime };
 }
 
+function isPhotoScheduleMode() {
+  return state.inputMode === '写真' && state.hints.category === '予定';
+}
+
+function updateAiSubmitButtonLabel() {
+  const btn = document.getElementById('btn-ai-submit');
+  if (!btn) return;
+  const cat = state.hints.category;
+  if (isPhotoScheduleMode()) {
+    btn.textContent = '📅 写真から予定を読取・自動登録';
+  } else if (cat === 'タスク' && state.inputMode !== '写真') {
+    btn.textContent = '✨ AIで文章を整える（確認待ちへ）';
+  } else if (cat === '予定' && state.inputMode !== '写真') {
+    btn.textContent = '✨ AIで予定を補足・検索（確認待ちへ）';
+  } else if (cat === 'タスク' && state.inputMode === '写真') {
+    btn.textContent = '✨ AIで指示・作業を抽出（確認待ちへ）';
+  } else {
+    btn.textContent = '✨ AIで関連検索・連想拡張（確認待ちへ）';
+  }
+}
+
 function onInputDateChange() {
   const hasDate = !!document.getElementById('manual-date').value;
+  const photoSched = isPhotoScheduleMode();
   const wrap = document.getElementById('input-cal-wrap');
   const timeWrap = document.getElementById('input-time-wrap');
-  if (hasDate) {
+  const noneBtn = document.getElementById('btn-cal-none');
+  const calLabel = document.getElementById('label-hint-cal-type');
+
+  if (calLabel) {
+    calLabel.textContent = photoSched
+      ? 'カレンダー登録（必須：私用／公用を選択）'
+      : 'カレンダー登録（デフォルト：登録しない）';
+  }
+
+  if (photoSched) {
     wrap.style.display = 'block';
-    timeWrap.style.display = (state.hints.category === '予定') ? 'block' : 'none';
+    timeWrap.style.display = hasDate ? 'block' : 'none';
+    if (noneBtn) noneBtn.style.display = 'none';
     if (state.hints.calendar_type !== '私用' && state.hints.calendar_type !== '公用') {
       state.hints.calendar_type = '';
-      document.querySelectorAll('#hint-cal-type .opt-btn').forEach(b => {
-        b.classList.toggle('selected', b.dataset.val === '');
-      });
+      resetOptGroup('hint-cal-type', '');
+    }
+  } else if (hasDate) {
+    wrap.style.display = 'block';
+    timeWrap.style.display = (state.hints.category === '予定') ? 'block' : 'none';
+    if (noneBtn) noneBtn.style.display = '';
+    if (state.hints.calendar_type !== '私用' && state.hints.calendar_type !== '公用') {
+      state.hints.calendar_type = '';
+      resetOptGroup('hint-cal-type', '');
     }
   } else {
     wrap.style.display = 'none';
     timeWrap.style.display = 'none';
+    if (noneBtn) noneBtn.style.display = '';
     clearInputTimes();
     state.hints.calendar_type = '';
-    document.querySelectorAll('#hint-cal-type .opt-btn').forEach(b => {
-      b.classList.toggle('selected', b.dataset.val === '');
-    });
+    resetOptGroup('hint-cal-type', '');
   }
   updateInputVisVisibility();
+  updateAiSubmitButtonLabel();
 }
 
 function clearInputDate() {
@@ -2908,17 +2959,97 @@ async function submitDirectItem() {
 }
 
 // ==========================================
-// AI深掘り・思考拡張（2段階プロンプト骨子編集 → GO実行 → 確認待ちへ移動）
+// AIプロンプト分岐（種別×写真有無の6パターン／予定×写真は1段階自動登録）
 // ==========================================
-function buildDefaultPromptOutline(sourceText, category) {
+function isImagePromptInput(inputType, hasImage) {
+  return (inputType === '写真') || (inputType === 'ペン入力' && hasImage);
+}
+
+function getAiPromptModalCopy(category, inputType, hasImage) {
+  const isImg = isImagePromptInput(inputType, hasImage);
+  if (category === 'タスク' && !isImg) {
+    return {
+      title: '✨ タスク文章の整形（確認・微調整）',
+      guide: '入力した<strong>キーワードは絶対保持</strong>し、先頭に出して行間だけを自然な業務文に整えます（創作・長文化はしません）。必要なら条件を追記して「🚀 GO」を押してください。',
+      sourceLabel: '元のキーワード（絶対保持）',
+      outlineLabel: '整形ルール・補足指定（編集可能）'
+    };
+  }
+  if (category === 'タスク' && isImg) {
+    return {
+      title: '📋 写真から業務タスク・指示を抽出',
+      guide: '画像から<strong>実施する業務・作業</strong>と<strong>次に伝えるべき指示</strong>を抽出します（明確な締切がある場合のみ締切日を設定）。補足したい前提や相手があれば追記して「🚀 GO」を押してください。',
+      sourceLabel: '補足メモ・対象',
+      outlineLabel: '抽出の焦点・追加情報（編集可能）'
+    };
+  }
+  if (category === '予定' && !isImg) {
+    return {
+      title: '📅 予定の補足・関連情報検索',
+      guide: '元のキーワードを残しつつ件名を簡潔に整え、必要に応じて<strong>場所・関連情報・移動の交通手段</strong>を検索して詳細メモへ追加します。出発地などを追記して「🚀 GO」を押してください。',
+      sourceLabel: '元の予定メモ（キーワード保持）',
+      outlineLabel: '補足・検索したい観点／出発地など（編集可能）'
+    };
+  }
+  if (category === 'アイディア' && isImg) {
+    return {
+      title: '💡 写真・手書きからの関連検索 ＆ 連想拡張',
+      guide: '画像内容を記録したうえで<strong>関連情報を検索</strong>し、連想してアイディアを膨らませます。検討・検索したい方向性を編集・追記して「🚀 GO」を押してください。',
+      sourceLabel: '補足メモ・タイトル',
+      outlineLabel: '検索したい観点・連想の方向性（編集可能）'
+    };
+  }
+  return {
+    title: '💡 アイディアの整理・関連検索 ＆ 連想拡張',
+    guide: '元の発想を整理したうえで<strong>関連情報を検索</strong>し、連想してアイディアを膨らませます。検討の方向性を編集して「🚀 GO」を押してください。',
+    sourceLabel: '元のアイディア',
+    outlineLabel: '検討・検索したい方向性（編集可能）'
+  };
+}
+
+function buildDefaultPromptOutline(sourceText, category, inputType, hasImage = false) {
+  const isImg = isImagePromptInput(inputType, hasImage);
+  if (category === 'タスク' && !isImg) {
+    return [
+      '【絶対条件】入力キーワード・固有名詞・数値はすべてそのまま残す',
+      '【整え方】',
+      '1. 後からすぐ思い出せる主要キーワードを先頭に置く',
+      '2. キーワードの行間だけを補って自然な業務文にする（創作・長文化しない）'
+    ].join('
+');
+  }
+  if (category === 'タスク' && isImg) {
+    return [
+      '【抽出対象】画像内の指示内容・やるべき作業・次に伝えるべき指示',
+      '【追記メモ】（誰に伝えるか・優先度の背景などがあれば記入）',
+      '【締切扱い】画像に明確な期限がある場合のみ締切日へ反映'
+    ].join('
+');
+  }
+  if (category === '予定' && !isImg) {
+    return [
+      '【絶対条件】元のキーワードを残し、件名は簡潔にする',
+      '【補足・検索したい観点】',
+      '・場所や施設の詳細、関連情報',
+      '・移動の交通手段（出発地があればここに記入：例 新宿駅発）'
+    ].join('
+');
+  }
+  if (category === 'アイディア' && isImg) {
+    return [
+      '【目的】写真内容を記録したうえで関連検索を行い、連想を広げる',
+      '【検索したい観点・方向性】（例：最新事例、競合サービス、現場への応用など）',
+      '【追加情報があれば記入】'
+    ].join('
+');
+  }
   return [
-    `【深掘りの役割】優秀な組織マネージャー 兼 経営コンサルタント`,
-    `【対象種別】${category}`,
-    `【思考拡張の方向性】`,
-    `1. 入力された言葉の裏にある「真のニーズ・本質的課題（なぜこれが重要か）」を構造化する`,
-    `2. 現場運営・組織マネジメントの視点から、見落としがちな論点やリスク、関係者の巻き込み方を洗い出す`,
-    `3. 思考を広げる具体的な打ち手・アクション案を2〜3個提案する`
-  ].join('\n');
+    '【目的】元のアイディアを整理し、関連情報の検索と連想で思考を広げる',
+    '【検討・検索したい方向性】',
+    '1. 背景・類似事例・参考知識を調べる',
+    '2. 組織運営や実務に応用できる連想案を3〜5点提案する'
+  ].join('
+');
 }
 
 async function openAiDeepDiveModal(sourceType, targetId = '') {
@@ -2927,6 +3058,7 @@ async function openAiDeepDiveModal(sourceType, targetId = '') {
   let hints = {};
   let imageBase64 = '';
   let imageMimeType = '';
+  let imageUrl = '';
   let mindmapJson = '';
   let penJson = '';
 
@@ -2944,7 +3076,18 @@ async function openAiDeepDiveModal(sourceType, targetId = '') {
       showToast('内容を入力してください');
       return;
     }
-    sourceText = bundle.text || '（添付画像から内容を読み取り深掘り）';
+
+    const cat = state.hints.category || 'タスク';
+    if (cat === '予定' && state.inputMode === '写真') {
+      sourceText = bundle.text || '（添付画像の予定を読み取り）';
+    } else if (cat === 'タスク' && state.inputMode === '写真') {
+      sourceText = bundle.text || '（添付画像から業務タスク・指示を抽出）';
+    } else if (cat === 'アイディア' && state.inputMode === '写真') {
+      sourceText = bundle.text || '（添付画像から内容を読み取り関連検索・拡張）';
+    } else {
+      sourceText = bundle.text || '（添付画像から内容を読み取り）';
+    }
+
     inputType = state.inputMode;
     imageBase64 = bundle.imageBase64;
     imageMimeType = bundle.imageMimeType;
@@ -2952,8 +3095,8 @@ async function openAiDeepDiveModal(sourceType, targetId = '') {
     penJson = bundle.penJson;
 
     const manualDate = document.getElementById('manual-date').value || '';
-    const startRaw = (state.hints.category === '予定' && manualDate) ? (document.getElementById('manual-start').value || '') : '';
-    const endRaw = (state.hints.category === '予定' && manualDate) ? (document.getElementById('manual-end').value || '') : '';
+    const startRaw = (cat === '予定' && manualDate) ? (document.getElementById('manual-start').value || '') : '';
+    const endRaw = (cat === '予定' && manualDate) ? (document.getElementById('manual-end').value || '') : '';
     const timeCheck = validateTimeRange(startRaw, endRaw);
     if (!timeCheck.valid) {
       showToast(timeCheck.message, 3500);
@@ -2961,16 +3104,45 @@ async function openAiDeepDiveModal(sourceType, targetId = '') {
     }
     const targets = getSelectedTargets('hint-target');
     hints = {
-      category: state.hints.category || 'タスク',
+      category: cat,
       target: targets.join(','),
       priority: state.hints.priority || 'TODO',
-      calendar_type: manualDate ? (state.hints.calendar_type || '') : '',
-      calendar_visibility: (manualDate && state.hints.calendar_type === '公用') ? (state.hints.calendar_visibility || 'public') : '',
+      calendar_type: (manualDate || isPhotoScheduleMode()) ? (state.hints.calendar_type || '') : '',
+      calendar_visibility: ((manualDate || isPhotoScheduleMode()) && state.hints.calendar_type === '公用') ? (state.hints.calendar_visibility || 'public') : '',
       event_date: manualDate,
       is_all_day: timeCheck.isAllDay,
       start_time: timeCheck.startTime,
       end_time: timeCheck.endTime
     };
+
+    // 「予定 × 写真」は1段階（骨子モーダルなし）で私用／公用選択チェック後に自動登録
+    if (isPhotoScheduleMode()) {
+      const calType = state.hints.calendar_type;
+      if (calType !== '私用' && calType !== '公用') {
+        showToast('登録先（私用／公用カレンダー）を選択してください', 3500);
+        return;
+      }
+      const calLabel = calType === '公用' ? '公用（会社カレンダー）' : '私用カレンダー';
+      if (!confirm(`写真から予定を読み取り、${calLabel}へ自動登録します。
+社外秘・個人情報が映っていないことを確認しましたか？`)) {
+        return;
+      }
+      state.aiCtx = {
+        sourceType,
+        targetId,
+        inputType,
+        sourceText,
+        hints,
+        imageBase64,
+        imageMimeType,
+        imageUrl: '',
+        mindmapJson,
+        penJson,
+        autoRegister: true
+      };
+      await executeAiDeepDiveGo(true);
+      return;
+    }
   } else if (sourceType === 'task') {
     sourceText = document.getElementById('edit-task-content').value.trim();
     if (!sourceText) {
@@ -2996,8 +3168,10 @@ async function openAiDeepDiveModal(sourceType, targetId = '') {
       showToast('アイディア内容を入力してください');
       return;
     }
+    inputType = formatInputType(state.editIdeaSource || 'テキスト');
     mindmapJson = state.editIdeaMindmapJson || '';
     penJson = state.editIdeaPenJson || '';
+    imageUrl = state.editIdeaImageUrl || '';
     if (state.editIdeaPenUpdated && state.editIdeaPenBase64) {
       imageBase64 = state.editIdeaPenBase64;
       imageMimeType = 'image/png';
@@ -3018,25 +3192,44 @@ async function openAiDeepDiveModal(sourceType, targetId = '') {
     hints,
     imageBase64,
     imageMimeType,
+    imageUrl,
     mindmapJson,
-    penJson
+    penJson,
+    autoRegister: false
   };
 
-  // モーダル1を開いてプロンプト骨子の初期案を提示
+  const hasImg = Boolean(imageBase64 || imageUrl);
+  const copy = getAiPromptModalCopy(hints.category || 'タスク', inputType, hasImg);
+  document.getElementById('ai-prompt-title').textContent = copy.title;
+  document.getElementById('ai-prompt-guide').innerHTML = copy.guide;
+  document.getElementById('ai-prompt-source-label').textContent = copy.sourceLabel;
+  document.getElementById('ai-prompt-outline-label').textContent = copy.outlineLabel;
   document.getElementById('ai-prompt-source-preview').textContent = sourceText;
-  document.getElementById('ai-prompt-img-warn').style.display = (inputType === '写真' && imageBase64) ? 'block' : 'none';
+  document.getElementById('ai-prompt-img-warn').style.display = (isImagePromptInput(inputType, hasImg) && hasImg) ? 'block' : 'none';
+
   const outlineEl = document.getElementById('ai-prompt-outline');
-  outlineEl.value = buildDefaultPromptOutline(sourceText, hints.category || 'タスク');
+  outlineEl.dataset.edited = '';
+  outlineEl.value = buildDefaultPromptOutline(sourceText, hints.category || 'タスク', inputType, hasImg);
   openModal('modal-ai-prompt');
   setTimeout(() => autoResizeTextarea(outlineEl), 30);
 
-  // バックエンドから文脈に合わせた骨子案を非同期取得（取得できたら反映、失敗時はデフォルト骨子を維持）
+  // バックエンドから文脈・画像に合わせた骨子案を非同期取得（未編集時のみ反映）
+  const reqSeq = ++state.aiPromptReqSeq;
   try {
     const res = await callApi('generatePromptOutline', {
       sourceText,
-      category: hints.category || 'タスク'
+      category: hints.category || 'タスク',
+      inputType,
+      imageBase64,
+      imageMimeType,
+      imageUrl: sourceType === 'idea' ? imageUrl : ''
     });
-    if (res && res.outline && document.getElementById('modal-ai-prompt').classList.contains('open')) {
+    if (
+      reqSeq === state.aiPromptReqSeq &&
+      res && res.outline &&
+      document.getElementById('modal-ai-prompt').classList.contains('open') &&
+      !outlineEl.dataset.edited
+    ) {
       outlineEl.value = res.outline;
       autoResizeTextarea(outlineEl);
     }
@@ -3045,24 +3238,61 @@ async function openAiDeepDiveModal(sourceType, targetId = '') {
   }
 }
 
-async function executeAiDeepDiveGo() {
-  const promptOutline = document.getElementById('ai-prompt-outline').value.trim();
-  if (!promptOutline) {
+async function executeAiDeepDiveGo(skipOutline = false) {
+  const promptOutline = skipOutline ? '' : document.getElementById('ai-prompt-outline').value.trim();
+  if (!skipOutline && !promptOutline) {
     showToast('プロンプト骨子を入力してください');
     return;
   }
 
   const ctx = { ...state.aiCtx };
-  closeModal('modal-ai-prompt');
+  if (!skipOutline) {
+    closeModal('modal-ai-prompt');
+  }
 
   if (ctx.sourceType === 'new') {
     resetInputForm();
   }
 
-  // GO実行と同時に「確認待ち」タブへ移動し、次のアクションを再開可能にする
+  const payload = {
+    inputType: ctx.inputType,
+    rawText: ctx.sourceText,
+    promptOutline,
+    editTargetType: ctx.sourceType, // 'new' | 'task' | 'idea'
+    editTargetId: ctx.targetId,
+    hints: ctx.hints,
+    imageBase64: ctx.imageBase64,
+    imageMimeType: ctx.imageMimeType,
+    imageUrl: ctx.imageUrl || '',
+    mindmapJson: ctx.mindmapJson,
+    penJson: ctx.penJson,
+    autoRegister: Boolean(ctx.autoRegister)
+  };
+
+  // 「予定 × 写真」1段階自動登録モード
+  if (ctx.autoRegister) {
+    showToast('📅 写真から予定を読み取り中...', 12000);
+    try {
+      const res = await callApi('createAndAnalyzeDraft', payload);
+      if (res && res.autoRegistered) {
+        await loadDashboard();
+        showToast(`✅ ${res.eventDate || ''}「${res.eventTitle || ''}」を自動登録しました（${res.eventStatus || '登録済'}）`, 5000);
+      } else {
+        switchTab('drafts', document.getElementById('nav-drafts'));
+        await loadDashboard();
+        showToast('⚠️ 日付または必須項目が確定できなかったため「確認待ち」へ保存しました', 5000);
+      }
+    } catch (e) {
+      switchTab('drafts', document.getElementById('nav-drafts'));
+      await loadDashboard();
+      showToast('AI解析エラー: ' + e.message, 4500);
+    }
+    return;
+  }
+
+  // 2段階モード：GO実行と同時に「確認待ち」タブへ移動し、次のアクションを再開可能にする
   switchTab('drafts', document.getElementById('nav-drafts'));
 
-  // 処理中プレースホルダーを即座に確認待ち画面へ描画
   const tempId = 'TMP-' + Date.now();
   state.dashboard.pendingDrafts.unshift({
     'ドラフトID': tempId,
@@ -3075,25 +3305,12 @@ async function executeAiDeepDiveGo() {
     '更新日時': '実行中...'
   });
   renderDrafts();
-  showToast('🚀 AI深掘り分析を開始しました（確認待ちで進行中）', 3000);
-
-  const payload = {
-    inputType: ctx.inputType,
-    rawText: ctx.sourceText,
-    promptOutline,
-    editTargetType: ctx.sourceType, // 'new' | 'task' | 'idea'
-    editTargetId: ctx.targetId,
-    hints: ctx.hints,
-    imageBase64: ctx.imageBase64,
-    imageMimeType: ctx.imageMimeType,
-    mindmapJson: ctx.mindmapJson,
-    penJson: ctx.penJson
-  };
+  showToast('🚀 AI処理を開始しました（確認待ちで進行中）', 3000);
 
   try {
     await callApi('createAndAnalyzeDraft', payload);
     await loadDashboard();
-    showToast('✨ AI深掘り提案が完了しました！確認待ちで内容をご確認ください', 3500);
+    showToast('✨ AI処理が完了しました！確認待ちで内容をご確認ください', 3500);
   } catch (e) {
     await loadDashboard();
     showToast('AI解析エラー: ' + e.message, 4500);
@@ -3131,7 +3348,7 @@ function renderDrafts() {
           <div class="card-header">
             <div class="badges">
               <span class="badge b-meeting">${esc(formatInputType(d['入力方式']))}入力</span>
-              <span class="badge ${st === 'AI解析エラー' ? 'b-urgent' : 'b-status-待ち'}">${st === 'AI解析エラー' ? '⚠️ AI解析エラー' : '⏳ AI深掘り分析中...'}</span>
+              <span class="badge ${st === 'AI解析エラー' ? 'b-urgent' : 'b-status-待ち'}">${st === 'AI解析エラー' ? '⚠️ AI解析エラー' : '⏳ AI処理中...'}</span>
             </div>
             <span class="card-meta">${esc(String(d['更新日時']).slice(5, 16))}</span>
           </div>
@@ -3150,8 +3367,24 @@ function renderDrafts() {
     const initDate = formatDateYMD(prop.event_date);
     const initCal = (initDate && (prop.calendar_type === '私用' || prop.calendar_type === '公用')) ? prop.calendar_type : '';
     const initVis = (initCal === '公用' && prop.calendar_visibility === 'private') ? 'private' : 'public';
-    const initStart = (prop.start_time && String(prop.start_time).includes(':')) ? String(prop.start_time).slice(0, 5) : '';
-    const initEnd = (prop.end_time && String(prop.end_time).includes(':')) ? String(prop.end_time).slice(0, 5) : '';
+    const normTime = v => {
+      const m = String(v || '').match(/(\d{1,2}):(\d{2})/);
+      return m ? m[1].padStart(2, '0') + ':' + m[2] : '';
+    };
+    const initStart = normTime(prop.start_time);
+    const initEnd = normTime(prop.end_time);
+    const promptKeyLabelMap = {
+      schedule_photo: { badge: '予定読取', textLabel: '予定タイトル（直接編集可）' },
+      schedule_text:  { badge: '予定補足+検索', textLabel: '予定タイトル（キーワード保持・直接編集可）' },
+      task_text:      { badge: 'タスク整形', textLabel: '整形後タスク（キーワード保持・直接編集可）' },
+      task_photo:     { badge: 'タスク抽出', textLabel: '抽出タスク・作業／伝達指示（直接編集可）' },
+      idea_photo:     { badge: '写真発想+検索', textLabel: '写真記録 ＋ 関連検索 ＋ 連想アイディア（直接編集可）' },
+      idea_text:      { badge: '発想+検索', textLabel: '整理 ＋ 関連検索 ＋ 連想アイディア（直接編集可）' }
+    };
+    const pkMeta = promptKeyLabelMap[prop.prompt_key] || null;
+    const textFieldLabel = (st === 'NG退避(手動待ち)')
+      ? '手動入力内容'
+      : (pkMeta ? pkMeta.textLabel : '要点まとめ ＋ AI提案結果（直接編集可）');
     const selectedTargets = String(prop.target || '自己').split(',').map(s => s.trim()).filter(Boolean);
     const isUpdateExisting = (prop.edit_target_type === 'task' || prop.edit_target_type === 'idea') && prop.edit_target_id;
     const okBtnLabel = isUpdateExisting
@@ -3164,6 +3397,7 @@ function renderDrafts() {
           <div class="badges">
             <span class="badge b-meeting">${esc(formatInputType(d['入力方式']))}入力</span>
             <span class="badge ${st === '確認待ち' ? 'b-status-待ち' : 'b-urgent'}">${esc(st)}</span>
+            ${pkMeta ? `<span class="badge b-todo">${esc(pkMeta.badge)}</span>` : ''}
             ${isUpdateExisting ? '<span class="badge b-mm">既存アイテム更新</span>' : ''}
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
@@ -3190,8 +3424,11 @@ function renderDrafts() {
           <option value="予定" ${cat==='予定'?'selected':''}>予定</option>
         </select>
 
-        <label class="field-label">${st === 'NG退避(手動待ち)' ? '手動入力内容' : '要点まとめ ＋ AI深掘り提案（直接編集可）'}</label>
+        <label class="field-label">${textFieldLabel}</label>
         <textarea id="drf-text-${id}" class="auto-grow" oninput="autoResizeTextarea(this)">${esc(summary)}</textarea>
+
+        <label class="field-label">補足メモ・検索結果・場所／交通情報（予定時はカレンダー詳細欄へ保存）</label>
+        <textarea id="drf-memo-${id}" class="auto-grow-sm" oninput="autoResizeTextarea(this)" placeholder="不要な補足は削除できます">${esc(prop.event_memo || '')}</textarea>
 
         <label class="field-label">働きかけ先（タスク時・複数選択可）</label>
         <div class="option-grid" id="drf-target-group-${id}">
@@ -3235,7 +3472,7 @@ function renderDrafts() {
         </div>
 
         <div class="card-actions" style="margin-top:12px;">
-          <button class="btn btn-success" style="flex:2;" onclick="confirmDraftItem('${id}', '${esc(prop.event_memo||'')}')">${okBtnLabel}</button>
+          <button class="btn btn-success" style="flex:2;" onclick="confirmDraftItem('${id}')">${okBtnLabel}</button>
           ${st === '確認待ち' ? `<button class="btn btn-danger" style="flex:1;" onclick="rejectDraftItem('${id}')">✕ NG退避</button>` : ''}
         </div>
       </div>`;
@@ -3310,7 +3547,7 @@ async function submitSupplement() {
   } catch (e) { showToast('エラー: ' + e.message, 4000); }
 }
 
-async function confirmDraftItem(id, eventMemo) {
+async function confirmDraftItem(id) {
   const cat = document.getElementById('drf-cat-' + id).value;
   const evDate = document.getElementById('drf-date-' + id).value || '';
   if (cat === '予定' && !evDate) {
@@ -3339,7 +3576,7 @@ async function confirmDraftItem(id, eventMemo) {
     is_all_day: timeCheck.isAllDay,
     start_time: timeCheck.startTime,
     end_time: timeCheck.endTime,
-    event_memo: eventMemo
+    event_memo: (document.getElementById('drf-memo-' + id)?.value || '').trim()
   };
   if (!finalData.summary_text) { showToast('内容が空です'); return; }
   showToast('登録中...');
@@ -3356,7 +3593,7 @@ async function retryDraftAnalysis(id) {
     btn.disabled = true;
     btn.textContent = '⏳ 再解析中...';
   }
-  showToast('再度AI深掘り分析を実行しています...', 4000);
+  showToast('再度AI解析を実行しています...', 4000);
   try {
     await callApi('retryAnalyzeDraft', { draftId: id });
     await loadDashboard();
@@ -3529,6 +3766,7 @@ function openEditIdeaModal(ideaId) {
 
   const st = idea['状態'] || '検討中';
   state.editIdeaStatus = st;
+  state.editIdeaSource = idea['発生源'] || 'テキスト';
   document.querySelectorAll('#edit-idea-status-group .opt-btn').forEach(b => {
     b.classList.toggle('selected', b.dataset.val === st);
   });
